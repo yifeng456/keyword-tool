@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>场景关键词识别工具 · 强组合关键词生成</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --line:#e3e8f0; --text:#1f2937; --sub:#6b7280;
+    --brand:#2563eb; --brand2:#1e40af; --ok:#059669; --warn:#d97706; --bad:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.6}
+  .wrap{max-width:1200px;margin:0 auto;padding:24px 20px 60px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  header .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px}
+  header h1{font-size:20px;margin:0}
+  header p{margin:0;color:var(--sub);font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(17,24,39,.04)}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand)}
+  label{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
+  input[type=text],input[type=number],textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--text);background:#fbfcfe;outline:none;font-family:inherit}
+  input:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  textarea{resize:vertical}
+  #asr{min-height:220px}
+  .btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  button{border:none;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit;transition:.15s}
+  .primary{background:var(--brand);color:#fff}
+  .primary:hover{background:var(--brand2)}
+  .ghost{background:#eef2f7;color:#374151}
+  .ghost:hover{background:#e2e8f0}
+  .hint{font-size:12px;color:var(--sub);margin-top:6px}
+  .banner{border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;font-weight:600}
+  .banner.hit{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+  .banner.miss{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+  .banner .score{margin-left:auto;font-weight:500;font-size:13px;opacity:.85}
+  .section{margin-bottom:18px}
+  .section h3{font-size:13px;color:var(--sub);margin:0 0 8px;font-weight:600}
+  .plaintext{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.9;word-break:break-all;user-select:text;-webkit-user-select:text;cursor:text}
+  .mini{margin-left:8px;background:#eef2f7;color:#374151;border:1px solid #dfe3ff;border-radius:6px;padding:1px 8px;font-size:11px;cursor:pointer}
+  .mini:hover{background:#e2e8f0}
+  .field{position:relative}
+  .dropdown{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.08);max-height:260px;overflow:auto;z-index:20;display:none}
+  .dropdown.show{display:block}
+  .dropdown div{padding:8px 12px;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dropdown div:hover,.dropdown div.active{background:#eef2ff;color:var(--brand)}
+  .dropdown .no{color:#9ca3af;cursor:default}
+  .row{display:flex;gap:12px}
+  .row > div{flex:1}
+  .stat{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .stat div{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px}
+  .stat b{color:var(--brand);font-size:16px;margin-left:6px}
+  .tag{display:inline-block;background:#eff6ff;color:#1d4ed8;border-radius:6px;padding:1px 7px;font-size:11px;margin-left:6px}
+  .empty{color:#9ca3af;font-size:13px}
+  details{margin-top:10px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  summary{cursor:pointer;font-size:13px;color:var(--brand)}
+  details ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:#475569}
+  .tip{font-size:12px;color:var(--sub);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">识</div>
+    <div>
+      <h1>场景关键词识别工具</h1>
+      <p>导入 ASR → 自动抽取场景专业名词 / 专业操作词 / 强组合关键词 → 判定是否命中二级场景</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- 输入 -->
+    <div class="card">
+      <h2><span class="dot"></span>输入</h2>
+
+      <label>目标二级场景（如：贷款推销 / 移动电信服务 / 彩票、六合彩）</label>
+      <div class="field">
+        <input id="scene" type="text" placeholder="请输入或选择场景" autocomplete="off" />
+        <div id="sceneList" class="dropdown"></div>
+      </div>
+
+      <label>本通 ASR 文本（只从这里抽词，不引入外部词）</label>
+      <textarea id="asr" placeholder="把通话的语音转写内容粘贴到这里…"></textarea>
+
+      <div class="row">
+        <div>
+          <label>命中阈值（袋内命中 N 个即判命中）</label>
+          <input id="threshold" type="number" min="1" max="10" value="2" />
+        </div>
+      </div>
+
+      <label>自定义补充词库（可选，每行一类：名词|词1,词2　操作|c,d　限定|e,f）</label>
+      <textarea id="custom" style="min-height:70px" placeholder="名词|备用金,授信&#10;操作|放款,提额&#10;限定|不看征信,百分百"></textarea>
+
+      <div class="btns">
+        <button class="primary" onclick="recognize()">开始识别</button>
+        <button class="ghost" onclick="clearAll()">清空</button>
+        <button class="ghost" onclick="copyResult()">复制结果</button>
+        <button class="ghost" onclick="exportTxt()">导出 TXT</button>
+      </div>
+      <p class="hint">规则：①只取本通 ASR 出现的词；②保留二级场景通用专业名词/操作词；③只留能定位该场景的词；④组合词依据同句共现生成。</p>
+    </div>
+
+    <!-- 输出 -->
+    <div class="card">
+      <h2><span class="dot"></span>识别结果</h2>
+      <div id="result"><p class="empty">填写场景与 ASR 后，点击「开始识别」。</p></div>
+    </div>
+  </div>
+
+  <details style="margin-top:18px">
+    <summary>工具说明与判定逻辑</summary>
+    <ul>
+      <li><b>词袋命中</b>：关键词袋是一个集合，同一通通话命中袋内<b>任意 N 个词（默认 2）</b>即判命中场景，不要求固定组合。</li>
+      <li><b>专业名词</b>：二级场景内的通用术语（如 授信、面签、征信、保单、携号转网）。</li>
+      <li><b>专业操作词</b>：场景内的动作/操作（如 放款、提额、注销、催收、跟单）。</li>
+      <li><b>上下文限定词</b>：决定语义的词（如 不看征信、百分百、先收装修费、首充）。</li>
+      <li><b>强组合关键词</b>：同一句内、跨类别的共现组合，仅作提精度，不是唯一入口。</li>
+      <li><b>只从 ASR 抽取</b>：所有输出词都经过「ASR 全文包含」校验，不会出现 ASR 里没有的词。</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+/* ============ 场景词库（可按业务持续扩充） ============ */
+const LEXICON = {
+  "快递物流": {
+    "nouns": [
+      "快递",
+      "物流",
+      "包裹",
+      "快递单号",
+      "运单号",
+      "驿站",
+      "快递柜",
+      "取件码",
+      "到付",
+      "运费",
+      "运费险",
+      "破损",
+      "丢失",
+      "理赔",
+      "补偿",
+      "理赔负责人",
+      "快递中心"
+    ],
+    "actions": [
+      "派送",
+      "签收",
+      "取件",
+      "寄件",
+      "理赔",
+      "补偿",
+      "退款",
+      "退货",
+      "改地址"
+    ],
+    "quals": [
+      "三倍补偿",
+      "到付",
+      "破损",
+      "丢失",
+      "负责人电话"
+    ],
+    "strong": [
+      "快递+理赔",
+      "快递+补偿",
+      "破损+丢失",
+      "到付+运费",
+      "快递中心+负责人电话"
+    ]
+  },
+  "外卖配送与跑腿": {
+    "nouns": [
+      "外卖",
+      "跑腿",
+      "骑手",
+      "配送",
+      "订单",
+      "餐品",
+      "退款",
+      "代付",
+      "陪聊"
+    ],
+    "actions": [
+      "下单",
+      "代付",
+      "退款",
+      "配送",
+      "派单"
+    ],
+    "quals": [
+      "聊天代付",
+      "代点外卖"
+    ],
+    "strong": [
+      "外卖+退款",
+      "聊天+代付",
+      "跑腿+代付"
+    ]
+  },
+  "网约车": {
+    "nouns": [
+      "网约车",
+      "打车",
+      "行程",
+      "派单",
+      "优惠推广",
+      "司机",
+      "乘客"
+    ],
+    "actions": [
+      "接单",
+      "派单",
+      "叫车",
+      "改派"
+    ],
+    "quals": [
+      "优惠推广",
+      "行程咨询"
+    ],
+    "strong": [
+      "网约车+派单",
+      "行程+优惠"
+    ]
+  },
+  "货物运输": {
+    "nouns": [
+      "货运",
+      "货物",
+      "货主",
+      "司机",
+      "运输路线",
+      "运费",
+      "货运平台",
+      "货物信息"
+    ],
+    "actions": [
+      "下单",
+      "代收",
+      "垫付",
+      "运输",
+      "确认"
+    ],
+    "quals": [
+      "货主账户冻结",
+      "代收现金",
+      "垫付现金"
+    ],
+    "strong": [
+      "货运+代收",
+      "货主+账户冻结",
+      "司机+垫付"
+    ]
+  },
+  "航空运输": {
+    "nouns": [
+      "航班",
+      "机票",
+      "退改签",
+      "理赔",
+      "赔偿金",
+      "航空",
+      "航司",
+      "客服"
+    ],
+    "actions": [
+      "改签",
+      "退票",
+      "理赔",
+      "领取"
+    ],
+    "quals": [
+      "航班故障",
+      "航班取消",
+      "赔偿金"
+    ],
+    "strong": [
+      "航班+退改签",
+      "航班+取消",
+      "机票+理赔"
+    ]
+  },
+  "搬家运输": {
+    "nouns": [
+      "搬家",
+      "搬家物品",
+      "车辆",
+      "路线",
+      "搬家时间",
+      "预约"
+    ],
+    "actions": [
+      "预约",
+      "确认",
+      "搬运"
+    ],
+    "quals": [
+      "搬家时间",
+      "确认路线"
+    ],
+    "strong": [
+      "搬家+预约",
+      "搬家+路线"
+    ]
+  },
+  "法律咨询": {
+    "nouns": [
+      "律师",
+      "律所",
+      "法律服务",
+      "法律顾问",
+      "起诉",
+      "立案",
+      "判决",
+      "执行",
+      "诉讼费",
+      "律师费",
+      "维权",
+      "退费",
+      "合同纠纷",
+      "欠款",
+      "劳务纠纷",
+      "离婚",
+      "网贷退息退费",
+      "担保费",
+      "会员费"
+    ],
+    "actions": [
+      "起诉",
+      "立案",
+      "代理",
+      "维权",
+      "退费",
+      "追回",
+      "调解",
+      "仲裁",
+      "协商"
+    ],
+    "quals": [
+      "前期收费",
+      "先交尾款",
+      "受理成本费",
+      "风险代理",
+      "按比例收费"
+    ],
+    "strong": [
+      "律所+退费",
+      "律师+起诉",
+      "法律服务+维权",
+      "欠款+追回",
+      "网贷+退息退费"
+    ]
+  },
+  "会计、审计及税务服务": {
+    "nouns": [
+      "营业执照",
+      "年报",
+      "注销",
+      "记账",
+      "代账",
+      "报税",
+      "税务",
+      "税务筹划",
+      "成本票",
+      "核定征收",
+      "无票支出",
+      "专票",
+      "发票",
+      "市场监督管理局",
+      "经营异常",
+      "黑名单",
+      "排污登记",
+      "工商年报",
+      "补录"
+    ],
+    "actions": [
+      "注销",
+      "年报",
+      "补录",
+      "申报",
+      "开票",
+      "代账",
+      "报税",
+      "核定",
+      "登记"
+    ],
+    "quals": [
+      "经营异常",
+      "异常状态",
+      "黑名单",
+      "不申报",
+      "忘记申报",
+      "提前收费",
+      "虚开"
+    ],
+    "strong": [
+      "营业执照+注销",
+      "营业执照+年报",
+      "经营异常+黑名单",
+      "年报+补录",
+      "核定征收+成本票"
+    ]
+  },
+  "人力资源服务": {
+    "nouns": [
+      "招聘",
+      "司机",
+      "押金",
+      "保证金",
+      "开号费",
+      "开卡费",
+      "平台注册费",
+      "会员资格",
+      "货运",
+      "客运",
+      "劳务派遣",
+      "面试",
+      "入职"
+    ],
+    "actions": [
+      "招聘",
+      "入职",
+      "接单",
+      "派单",
+      "收费",
+      "开通会员"
+    ],
+    "quals": [
+      "租车押金",
+      "开号费",
+      "开卡费",
+      "保证金"
+    ],
+    "strong": [
+      "司机+押金",
+      "司机+开号费",
+      "招聘+保证金",
+      "入职+开卡费"
+    ]
+  },
+  "创业指导服务": {
+    "nouns": [
+      "创业导师",
+      "代理费",
+      "合伙费",
+      "电商运营",
+      "开店",
+      "订单",
+      "资金",
+      "店铺搭建"
+    ],
+    "actions": [
+      "收费",
+      "代理",
+      "开店",
+      "投入",
+      "冻结"
+    ],
+    "quals": [
+      "代理费",
+      "合伙费",
+      "虚构订单",
+      "冻结资金"
+    ],
+    "strong": [
+      "创业导师+代理费",
+      "电商+开店",
+      "订单+冻结"
+    ]
+  },
+  "会议、展览及相关服务": {
+    "nouns": [
+      "会议",
+      "展会",
+      "招商招展",
+      "观众邀约",
+      "参会报名",
+      "服务费"
+    ],
+    "actions": [
+      "邀约",
+      "报名",
+      "招商",
+      "收费"
+    ],
+    "quals": [
+      "提前收费"
+    ],
+    "strong": [
+      "展会+招商",
+      "会议+报名",
+      "招商+服务费"
+    ]
+  },
+  "地图标注": {
+    "nouns": [
+      "地图标注",
+      "店铺位置",
+      "信息代办",
+      "店铺信息",
+      "地图",
+      "定位",
+      "蓝V",
+      "认证"
+    ],
+    "actions": [
+      "标注",
+      "认领",
+      "代办",
+      "修改",
+      "升级",
+      "认证"
+    ],
+    "quals": [
+      "店铺升级",
+      "信息代办"
+    ],
+    "strong": [
+      "地图+标注",
+      "店铺+认领",
+      "信息+代办"
+    ]
+  },
+  "营销服务": {
+    "nouns": [
+      "推广获客",
+      "买单设备",
+      "POS机",
+      "搜索排名",
+      "AI推荐位",
+      "广告投放",
+      "电商开店",
+      "直播推广",
+      "抖音",
+      "会员",
+      "百万保险",
+      "百万保障",
+      "同屏软件",
+      "敏感信息"
+    ],
+    "actions": [
+      "推广",
+      "投放",
+      "开店",
+      "引流",
+      "关闭",
+      "退费",
+      "扣费",
+      "安装",
+      "套取"
+    ],
+    "quals": [
+      "提前收费",
+      "到期扣费",
+      "关闭入口",
+      "安装同屏软件",
+      "刷单"
+    ],
+    "strong": [
+      "抖音+会员",
+      "百万保险+关闭",
+      "广告+投放",
+      "排名+优化",
+      "店铺+搭建"
+    ]
+  },
+  "招商加盟": {
+    "nouns": [
+      "品牌招商",
+      "加盟连锁",
+      "经销代理",
+      "项目推介",
+      "加盟费",
+      "保证金"
+    ],
+    "actions": [
+      "招商",
+      "加盟",
+      "代理",
+      "签约"
+    ],
+    "quals": [
+      "加盟费",
+      "保证金"
+    ],
+    "strong": [
+      "招商+加盟",
+      "加盟+保证金",
+      "代理+签约"
+    ]
+  },
+  "投资理财": {
+    "nouns": [
+      "理财",
+      "基金",
+      "信托",
+      "贵金属",
+      "外汇",
+      "荐股",
+      "投顾",
+      "会员",
+      "群组",
+      "投顾账号",
+      "托管账户",
+      "佣金",
+      "股票",
+      "证券",
+      "大盘",
+      "标的",
+      "核心群",
+      "直播间"
+    ],
+    "actions": [
+      "荐股",
+      "带单",
+      "托管",
+      "收取佣金",
+      "提现",
+      "加仓",
+      "减仓"
+    ],
+    "quals": [
+      "官方名义",
+      "阻止提现",
+      "稳赚不赔",
+      "内部消息"
+    ],
+    "strong": [
+      "投顾+会员",
+      "荐股+群组",
+      "托管账户+佣金",
+      "提现+阻止"
+    ]
+  },
+  "贷款推销": {
+    "nouns": [
+      "银行贷款",
+      "助贷",
+      "网贷",
+      "小贷",
+      "私人借款",
+      "境外网贷",
+      "债务优化",
+      "征信修复",
+      "公积金贷",
+      "备用金",
+      "授信",
+      "额度",
+      "征信",
+      "流水",
+      "公积金",
+      "社保",
+      "面签",
+      "渠道",
+      "非标件",
+      "白户",
+      "黑户",
+      "查询",
+      "负债",
+      "逾期",
+      "经营贷",
+      "消费贷",
+      "房抵贷",
+      "车抵贷",
+      "信用贷",
+      "利率",
+      "利息",
+      "月息",
+      "年化",
+      "手续费",
+      "服务费",
+      "点位",
+      "先息后本",
+      "等额本息",
+      "放款",
+      "下款",
+      "批款",
+      "AB贷",
+      "背债",
+      "助贷中心",
+      "资金问题"
+    ],
+    "actions": [
+      "贷款",
+      "放款",
+      "下款",
+      "批款",
+      "授信",
+      "提额",
+      "降息",
+      "续贷",
+      "展期",
+      "面签",
+      "审核",
+      "审批",
+      "办理",
+      "申请",
+      "签约",
+      "提取",
+      "提现",
+      "过账",
+      "取现",
+      "包装",
+      "修复",
+      "洗白",
+      "垫资",
+      "债务优化",
+      "砍头息"
+    ],
+    "quals": [
+      "不看征信",
+      "不看查询",
+      "不看负债",
+      "轻看征信",
+      "黑户能办",
+      "不过征信系统",
+      "百分百",
+      "包下款",
+      "内部渠道",
+      "前期费用",
+      "资料费",
+      "渠道费",
+      "点位",
+      "砍头息",
+      "债务优化",
+      "征信修复",
+      "提前收费",
+      "过分承诺"
+    ],
+    "strong": [
+      "助贷中心+贷款",
+      "备用金+征信",
+      "额度+放款",
+      "征信+修复",
+      "不看征信+放款",
+      "砍头息+服务费",
+      "债务优化+协商"
+    ]
+  },
+  "保险业": {
+    "nouns": [
+      "医疗保险",
+      "人身保险",
+      "财产保险",
+      "投保",
+      "理赔",
+      "核保",
+      "保单",
+      "保费",
+      "保额",
+      "重疾险",
+      "年金险",
+      "健康险",
+      "车险",
+      "退保",
+      "续保",
+      "第三方渠道",
+      "保险贷"
+    ],
+    "actions": [
+      "投保",
+      "推介",
+      "理赔",
+      "核保",
+      "退保",
+      "续保",
+      "引流",
+      "放款"
+    ],
+    "quals": [
+      "引流第三方",
+      "以保险形式放款",
+      "代退保险",
+      "人身保险"
+    ],
+    "strong": [
+      "保单+理赔",
+      "保险+退保",
+      "保险+引流",
+      "保险贷+放款"
+    ]
+  },
+  "催收": {
+    "nouns": [
+      "逾期账款",
+      "催收",
+      "催收对象",
+      "催收方式",
+      "催收身份",
+      "出账信息",
+      "亲友",
+      "同事",
+      "欠款",
+      "还款",
+      "结清",
+      "罚息",
+      "违约金",
+      "减免",
+      "协商",
+      "起诉",
+      "诉讼",
+      "执行"
+    ],
+    "actions": [
+      "催收",
+      "催缴",
+      "提醒",
+      "协商",
+      "减免",
+      "起诉",
+      "诉讼",
+      "冻结"
+    ],
+    "quals": [
+      "催三方",
+      "威胁施压",
+      "律师身份",
+      "冒充公检法",
+      "以贷养贷"
+    ],
+    "strong": [
+      "逾期+催收",
+      "催收+亲友",
+      "催收+威胁",
+      "律师+催收",
+      "以贷养贷"
+    ]
+  },
+  "房地产销售服务": {
+    "nouns": [
+      "商品房",
+      "二手房",
+      "法拍房",
+      "查封拍卖",
+      "房产",
+      "房价",
+      "首付",
+      "贷款"
+    ],
+    "actions": [
+      "销售",
+      "推介",
+      "拍卖",
+      "处置",
+      "过户"
+    ],
+    "quals": [
+      "法拍房",
+      "查封拍卖",
+      "代处理"
+    ],
+    "strong": [
+      "法拍房+拍卖",
+      "房产+处置",
+      "二手房+过户"
+    ]
+  },
+  "房地产租赁经营": {
+    "nouns": [
+      "房屋出租",
+      "承租",
+      "长租公寓",
+      "收房",
+      "出租房",
+      "装修费",
+      "租金",
+      "押金",
+      "包租",
+      "托管"
+    ],
+    "actions": [
+      "出租",
+      "承租",
+      "收房",
+      "托管",
+      "收租",
+      "装修",
+      "垫付"
+    ],
+    "quals": [
+      "先行支付装修费",
+      "长期代运营",
+      "套路租房"
+    ],
+    "strong": [
+      "出租+装修费",
+      "长租公寓+收房",
+      "包租+托管"
+    ]
+  },
+  "房屋装修服务": {
+    "nouns": [
+      "装修设计",
+      "施工报价",
+      "建材代购",
+      "装修",
+      "装修费",
+      "出租房"
+    ],
+    "actions": [
+      "装修",
+      "报价",
+      "代购",
+      "施工"
+    ],
+    "quals": [
+      "代运营+装修费",
+      "先行支付"
+    ],
+    "strong": [
+      "装修+报价",
+      "建材+代购",
+      "出租房+装修费"
+    ]
+  },
+  "旅行社及相关服务": {
+    "nouns": [
+      "旅游线路",
+      "跟团游",
+      "机票",
+      "酒店",
+      "退改签",
+      "理赔",
+      "屏幕共享"
+    ],
+    "actions": [
+      "推介",
+      "报名",
+      "代订",
+      "退改签",
+      "理赔"
+    ],
+    "quals": [
+      "冒充客服",
+      "理赔为饵",
+      "屏幕共享"
+    ],
+    "strong": [
+      "旅游+跟团",
+      "机票+退改签",
+      "理赔+屏幕共享"
+    ]
+  },
+  "美容美发": {
+    "nouns": [
+      "美发",
+      "美容",
+      "皮肤管理",
+      "会员卡",
+      "项目",
+      "美容分期"
+    ],
+    "actions": [
+      "推介",
+      "办卡",
+      "分期"
+    ],
+    "quals": [
+      "美容分期"
+    ],
+    "strong": [
+      "美容+会员卡",
+      "美发+项目",
+      "美容+分期"
+    ]
+  },
+  "婚恋交友": {
+    "nouns": [
+      "婚恋平台",
+      "会员",
+      "情感咨询",
+      "红娘",
+      "相亲",
+      "征婚"
+    ],
+    "actions": [
+      "推荐",
+      "牵线",
+      "介绍",
+      "相亲"
+    ],
+    "quals": [
+      "会员推荐",
+      "红娘牵线"
+    ],
+    "strong": [
+      "婚恋+会员",
+      "红娘+相亲",
+      "情感+咨询"
+    ]
+  },
+  "家政服务": {
+    "nouns": [
+      "保洁",
+      "钟点工",
+      "月嫂",
+      "保姆",
+      "家政",
+      "求职登记"
+    ],
+    "actions": [
+      "推介",
+      "登记",
+      "上门"
+    ],
+    "quals": [
+      "求职登记"
+    ],
+    "strong": [
+      "家政+保洁",
+      "月嫂+保姆",
+      "家政+登记"
+    ]
+  },
+  "保健养生": {
+    "nouns": [
+      "保健理疗",
+      "推拿",
+      "按摩",
+      "养生馆",
+      "会员卡"
+    ],
+    "actions": [
+      "理疗",
+      "推拿",
+      "按摩",
+      "办卡"
+    ],
+    "quals": [
+      "会员卡"
+    ],
+    "strong": [
+      "养生馆+会员卡",
+      "推拿+按摩"
+    ]
+  },
+  "修理服务业": {
+    "nouns": [
+      "计算机",
+      "办公设备",
+      "家用电器",
+      "上门维修",
+      "保养",
+      "维修"
+    ],
+    "actions": [
+      "维修",
+      "保养",
+      "上门"
+    ],
+    "quals": [
+      "上门维修"
+    ],
+    "strong": [
+      "家电+维修",
+      "上门+保养"
+    ]
+  },
+  "住宿业": {
+    "nouns": [
+      "酒店",
+      "民宿",
+      "房型",
+      "预订",
+      "退订",
+      "客房"
+    ],
+    "actions": [
+      "预订",
+      "确认",
+      "退订"
+    ],
+    "quals": [
+      "房型推介",
+      "预订确认"
+    ],
+    "strong": [
+      "酒店+房型",
+      "民宿+预订",
+      "退订+客房"
+    ]
+  },
+  "餐饮业": {
+    "nouns": [
+      "餐厅",
+      "订位",
+      "团购",
+      "套餐",
+      "加盟",
+      "外卖平台"
+    ],
+    "actions": [
+      "订位",
+      "团购",
+      "加盟",
+      "运营"
+    ],
+    "quals": [
+      "团购套餐",
+      "加盟合作"
+    ],
+    "strong": [
+      "餐厅+订位",
+      "团购+套餐",
+      "餐饮+加盟"
+    ]
+  },
+  "代驾服务": {
+    "nouns": [
+      "代驾",
+      "酒后代驾",
+      "商务代驾",
+      "司机",
+      "接单",
+      "行程",
+      "费用",
+      "订单",
+      "物品遗留"
+    ],
+    "actions": [
+      "预约",
+      "下单",
+      "接单",
+      "确认位置",
+      "取消"
+    ],
+    "quals": [
+      "酒后代驾",
+      "商务代驾",
+      "物品遗留"
+    ],
+    "strong": [
+      "代驾+预约",
+      "司机+接单",
+      "订单+取消"
+    ]
+  },
+  "宠物服务": {
+    "nouns": [
+      "宠物",
+      "宠物医院",
+      "宠物美容",
+      "宠物寄养",
+      "宠物用品"
+    ],
+    "actions": [
+      "寄养",
+      "美容",
+      "就诊",
+      "喂养"
+    ],
+    "quals": [
+      "宠物寄养"
+    ],
+    "strong": [
+      "宠物+寄养",
+      "宠物+美容",
+      "宠物+医院"
+    ]
+  },
+  "教育培训": {
+    "nouns": [
+      "课程",
+      "考证",
+      "职称",
+      "学历",
+      "招生",
+      "报名",
+      "包过",
+      "拿证",
+      "培训贷",
+      "个人账户"
+    ],
+    "actions": [
+      "招生",
+      "报名",
+      "培训",
+      "收费",
+      "预收"
+    ],
+    "quals": [
+      "保过",
+      "包拿证",
+      "大额长周期预收",
+      "个人账户收款",
+      "捆绑培训贷"
+    ],
+    "strong": [
+      "学历+提升",
+      "考证+包过",
+      "招生+报名",
+      "培训贷+学费"
+    ]
+  },
+  "保健养生类培训": {
+    "nouns": [
+      "保健养生",
+      "风水命理",
+      "直播课程",
+      "免费课",
+      "健康焦虑",
+      "治疗仪器",
+      "线上消费"
+    ],
+    "actions": [
+      "引导观看",
+      "领取",
+      "消费"
+    ],
+    "quals": [
+      "免费课",
+      "夸大疾病",
+      "治疗仪器"
+    ],
+    "strong": [
+      "保健养生+直播",
+      "免费课+领取",
+      "治疗仪器+消费"
+    ]
+  },
+  "彩票、六合彩（涉诈）": {
+    "nouns": [
+      "体彩",
+      "彩票",
+      "代购",
+      "内部号码",
+      "六合彩",
+      "投注",
+      "特码",
+      "赔率",
+      "下注",
+      "跑马",
+      "跟单",
+      "带单",
+      "首充",
+      "充值",
+      "提现",
+      "佣金"
+    ],
+    "actions": [
+      "投注",
+      "下注",
+      "代购",
+      "跟单",
+      "带单",
+      "充值",
+      "提现"
+    ],
+    "quals": [
+      "内部号码",
+      "地下私彩",
+      "包中",
+      "首充",
+      "稳定翻倍"
+    ],
+    "strong": [
+      "彩票+投注",
+      "六合彩+特码",
+      "内部号码+包中",
+      "跑马+下注",
+      "老师+跟单"
+    ]
+  },
+  "互联网游戏服务": {
+    "nouns": [
+      "游戏",
+      "游戏福利",
+      "短信链接",
+      "涉赌游戏",
+      "游戏运营",
+      "推广"
+    ],
+    "actions": [
+      "领取",
+      "点击",
+      "推广",
+      "运营"
+    ],
+    "quals": [
+      "抽中福利",
+      "点击短信链接",
+      "涉赌"
+    ],
+    "strong": [
+      "游戏+福利",
+      "短信链接+领取",
+      "游戏+涉赌"
+    ]
+  },
+  "保健品保健仪器": {
+    "nouns": [
+      "保健品",
+      "保健仪器",
+      "理疗器械",
+      "免费体验",
+      "会员"
+    ],
+    "actions": [
+      "推介",
+      "体验",
+      "收费",
+      "推销"
+    ],
+    "quals": [
+      "免费体验",
+      "收费"
+    ],
+    "strong": [
+      "保健品+收费",
+      "保健仪器+体验",
+      "理疗器械+推销"
+    ]
+  },
+  "食品烟草酒": {
+    "nouns": [
+      "食品",
+      "烟草",
+      "酒水",
+      "团购",
+      "礼品",
+      "到付费用"
+    ],
+    "actions": [
+      "批发",
+      "零售",
+      "团购",
+      "赠送"
+    ],
+    "quals": [
+      "高额到付",
+      "赠送礼品"
+    ],
+    "strong": [
+      "礼品+到付",
+      "团购+酒水"
+    ]
+  },
+  "电器电子": {
+    "nouns": [
+      "手机",
+      "电脑",
+      "家电",
+      "以旧换新",
+      "维修延保",
+      "POS机",
+      "支付终端",
+      "信用卡套现"
+    ],
+    "actions": [
+      "销售",
+      "以旧换新",
+      "维修",
+      "套现",
+      "资金中转"
+    ],
+    "quals": [
+      "达成交易流水",
+      "方可提现",
+      "POS机"
+    ],
+    "strong": [
+      "POS机+套现",
+      "支付终端+流水",
+      "家电+以旧换新"
+    ]
+  },
+  "售后回访": {
+    "nouns": [
+      "体验回访",
+      "满意度",
+      "评价",
+      "好评返现",
+      "补偿",
+      "优惠",
+      "订单",
+      "营业状态",
+      "反诈骗中心"
+    ],
+    "actions": [
+      "回访",
+      "调研",
+      "核实",
+      "补偿",
+      "返现",
+      "索要"
+    ],
+    "quals": [
+      "好评返现",
+      "强制好评",
+      "索要敏感信息",
+      "冒充客服"
+    ],
+    "strong": [
+      "好评+返现",
+      "回访+满意度",
+      "反诈骗中心+索要"
+    ]
+  },
+  "汽车销售": {
+    "nouns": [
+      "新车",
+      "二手车",
+      "金融方案",
+      "维保",
+      "汽车后市场"
+    ],
+    "actions": [
+      "销售",
+      "推介",
+      "维保"
+    ],
+    "quals": [
+      "金融方案"
+    ],
+    "strong": [
+      "新车+销售",
+      "二手车+维保"
+    ]
+  },
+  "五金家具家装材料": {
+    "nouns": [
+      "五金",
+      "家具",
+      "建材",
+      "定制",
+      "送货安装"
+    ],
+    "actions": [
+      "销售",
+      "定制",
+      "送货",
+      "安装"
+    ],
+    "quals": [
+      "送货安装"
+    ],
+    "strong": [
+      "家具+定制",
+      "建材+送货"
+    ]
+  },
+  "软件开发、信息技术咨询服务": {
+    "nouns": [
+      "软件开发",
+      "系统集成",
+      "技术咨询",
+      "AI工具",
+      "互联网服务"
+    ],
+    "actions": [
+      "开发",
+      "集成",
+      "咨询",
+      "推广"
+    ],
+    "quals": [
+      "技术咨询"
+    ],
+    "strong": [
+      "软件+开发",
+      "系统+集成"
+    ]
+  },
+  "移动电信服务": {
+    "nouns": [
+      "携号转网",
+      "话费",
+      "套餐",
+      "宽带",
+      "流量包",
+      "增值业务",
+      "续费",
+      "营业厅",
+      "号码",
+      "移动",
+      "联通",
+      "电信"
+    ],
+    "actions": [
+      "转网",
+      "办理",
+      "改套餐",
+      "续费",
+      "变更"
+    ],
+    "quals": [
+      "号码不变",
+      "不换卡",
+      "不换号"
+    ],
+    "strong": [
+      "联通+携号转网",
+      "移动+携号转网",
+      "套餐+流量",
+      "宽带+续费",
+      "营业厅+办理"
+    ]
+  },
+  "政务服务": {
+    "nouns": [
+      "政策通知",
+      "事项办理",
+      "补贴申领",
+      "信息公示",
+      "重点人群补贴",
+      "年报补录",
+      "经营异常",
+      "注销",
+      "排污登记",
+      "公检法",
+      "公安局",
+      "法院",
+      "检察院",
+      "涉嫌",
+      "涉案",
+      "资金冻结",
+      "账号密码",
+      "安全账户"
+    ],
+    "actions": [
+      "通知",
+      "办理",
+      "申领",
+      "公示",
+      "补录",
+      "代办",
+      "催收",
+      "冻结",
+      "索要",
+      "转账"
+    ],
+    "quals": [
+      "收费代办",
+      "冒充主管部门",
+      "冒充公检法",
+      "涉嫌",
+      "涉案",
+      "安全账户"
+    ],
+    "strong": [
+      "补贴+代办",
+      "年报+补录",
+      "经营异常+注销",
+      "公检法+催收"
+    ]
+  },
+  "口腔诊所、口腔医院": {
+    "nouns": [
+      "口腔",
+      "口腔医院",
+      "口腔诊所",
+      "牙科",
+      "牙齿",
+      "种牙",
+      "种植牙",
+      "牙齿种植",
+      "正畸",
+      "矫正",
+      "修复",
+      "牙槽骨",
+      "咀嚼功能",
+      "排片检查",
+      "补贴",
+      "周年庆",
+      "连锁机构",
+      "二级口腔医院",
+      "科室"
+    ],
+    "actions": [
+      "种植",
+      "种牙",
+      "检查",
+      "排片",
+      "诊疗",
+      "预约",
+      "咨询",
+      "转接",
+      "推介",
+      "领取"
+    ],
+    "quals": [
+      "免费",
+      "全程发放",
+      "当天种牙",
+      "当天恢复",
+      "口腔诊疗",
+      "免费咨询"
+    ],
+    "strong": [
+      "口腔医院+种牙",
+      "种牙+补贴",
+      "牙槽骨+种牙",
+      "咀嚼功能+种牙",
+      "口腔+排片检查",
+      "口腔+种植"
+    ]
+  },
+  "医美服务": {
+    "nouns": [
+      "医疗美容",
+      "优惠活动",
+      "分期付款",
+      "医美项目"
+    ],
+    "actions": [
+      "推介",
+      "分期"
+    ],
+    "quals": [
+      "分期付款"
+    ],
+    "strong": [
+      "医美+分期",
+      "医疗美容+优惠"
+    ]
+  },
+  "健康体检服务": {
+    "nouns": [
+      "健康体检",
+      "体检",
+      "健康状况",
+      "疾病线索"
+    ],
+    "actions": [
+      "检查",
+      "体检",
+      "筛查"
+    ],
+    "quals": [
+      "健康体检"
+    ],
+    "strong": [
+      "体检+检查"
+    ]
+  },
+  "护理机构服务": {
+    "nouns": [
+      "护理",
+      "老年人",
+      "残疾人",
+      "护理机构"
+    ],
+    "actions": [
+      "护理",
+      "照护"
+    ],
+    "quals": [
+      "专业护理"
+    ],
+    "strong": [
+      "护理+机构",
+      "老年人+护理"
+    ]
+  },
+  "企业内部办公": {
+    "nouns": [
+      "内部协同",
+      "工单派发",
+      "员工通知",
+      "企业内部"
+    ],
+    "actions": [
+      "派发",
+      "通知",
+      "协同"
+    ],
+    "quals": [
+      "内部事务"
+    ],
+    "strong": [
+      "工单+派发",
+      "员工+通知"
+    ]
+  },
+  "校园学生通话": {
+    "nouns": [
+      "校园事务",
+      "学生通知",
+      "家长",
+      "学校"
+    ],
+    "actions": [
+      "通知",
+      "办理"
+    ],
+    "quals": [
+      "校园事务"
+    ],
+    "strong": [
+      "学生+通知",
+      "校园+事务"
+    ]
+  }
+};
+
+/* 常见 ASR 变体 → 标准词（无错字表时先内置一批） */
+const ALIAS = {
+  "住在中心": "助贷中心",
+  "租贷中心": "助贷中心",
+  "个人贷款中心": "助贷中心",
+  "学号转网": "携号转网",
+  "学校转网": "携号转网",
+  "AB代": "AB贷",
+  "被债人": "背债人",
+  "三利": "三厘",
+  "三里的": "三厘",
+  "安逸化": "安逸花",
+  "消红水": "小红书"
+};
+
+const GENERIC_BRANDS = new Set(["移动","联通","电信","号码","手机号","号码不变"]);
+
+/* 通用词：单独或互相组合都无法定位二级场景，不参与生成强组合 */
+const GENERIC_WEAK = new Set([
+  "免费","全程发放","免费咨询","优惠活动","活动","赠送","领取","办理","申请","审核","审批","补贴",
+  "检查","咨询","转接","预约","推介","排片","科室","周年庆","连锁机构","医院",
+  "下单","付款","转账","核实","索要","标注","认证","签约","充值","提现","退款","退费"
+]);
+
+/* 通用动作/限定（未内置场景时的兜底） */
+const GENERIC_ACTIONS = ["办理","申请","审核","审批","放款","提额","降息","注销","转账","冻结","索要","核实","领取","赠送","下单","付款","退费","退款","理赔","催收","还款","充值","提现","跟单","带单","标注","认证","加盟","代理","签约","起诉","立案","举报","投诉"];
+const GENERIC_QUALS = ["百分百","百分之百","100%","包过","包下款","内部渠道","前期费用","不看征信","不看查询","不看负债","黑户","免息","零利息","无抵押","无担保","秒到账","先收费","定金","保证金","押金"];
+
+/* ============ 工具函数 ============ */
+const $ = id => document.getElementById(id);
+const norm = s => String(s||"").replace(/\s+/g,"");
+const uniq = arr => [...new Set(arr)];
+
+function splitSentences(asr){
+  return String(asr||"").split(/[。！？!?\n\r；;]+/).map(s=>s.trim()).filter(Boolean);
+}
+
+function parseCustom(txt){
+  const out = {nouns:[],actions:[],quals:[]};
+  String(txt||"").split(/\n+/).forEach(line=>{
+    const m = line.split("|");
+    if(m.length<2) return;
+    const type = m[0].trim();
+    const words = m[1].split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+    if(type.includes("名词")) out.nouns.push(...words);
+    else if(type.includes("操作")||type.includes("动作")) out.actions.push(...words);
+    else if(type.includes("限定")||type.includes("上下")) out.quals.push(...words);
+  });
+  return out;
+}
+
+function findFound(terms, sentences){
+  const found = [];
+  const evid = {};
+  uniq(terms).forEach(t=>{
+    const nt = norm(t);
+    if(!nt) return;
+    let hit = sentences.find(s=>norm(s).includes(nt));
+    if(!hit){
+      const variants = Object.keys(ALIAS).filter(k=>ALIAS[k]===t);
+      for(const v of variants){
+        hit = sentences.find(s=>norm(s).includes(norm(v)));
+        if(hit) break;
+      }
+    }
+    if(hit){ found.push(t); evid[t]=hit; }
+  });
+  return {found, evid};
+}
+
+/* ============ 主逻辑 ============ */
+function recognize(){
+  const scene = $("scene").value.trim();
+  const asr = $("asr").value.trim();
+  const threshold = Math.max(1, parseInt($("threshold").value||"2",10));
+  const custom = parseCustom($("custom").value);
+
+  if(!scene || !asr){
+    $("result").innerHTML = '<p class="empty">请填写「目标场景」和「ASR 文本」。</p>';
+    return;
+  }
+
+  const sentences = splitSentences(asr);
+  const base = LEXICON[scene] || null;
+
+  // 词库：内置场景 + 自定义；未内置则用通用兜底
+  const nouns = uniq([...(base?base.nouns:[]), ...custom.nouns, ...(base?[]:[])]);
+  const actions = uniq([...(base?base.actions:[]), ...custom.actions, ...(base?[]:GENERIC_ACTIONS)]);
+  const quals = uniq([...(base?base.quals:[]), ...custom.quals, ...(base?[]:GENERIC_QUALS)]);
+  const curated = base? (base.strong||[]) : [];
+
+  const fn = findFound(nouns, sentences);
+  const fa = findFound(actions, sentences);
+  const fq = findFound(quals, sentences);
+
+  const foundNouns = fn.found;
+  const foundActions = fa.found;
+  const foundQuals = fq.found;
+
+  // 去重：限定词若已作为名词/操作出现，不重复计入总数
+  const allFound = uniq([...foundNouns, ...foundActions, ...foundQuals]);
+  const foundCount = allFound.length;
+
+  // 生成强组合：同句内跨类别共现
+  const combos = [];
+  const comboEvid = {};
+  const pushKey = (key, ev)=>{
+    if(!key || comboEvid[key]) return;
+    comboEvid[key]=ev;
+    combos.push(key);
+  };
+  const pairOk = (x,y)=> norm(x)!==norm(y) && !norm(x).includes(norm(y)) && !norm(y).includes(norm(x));
+  const seenPair = new Set();
+  const allWeak = arr => arr.every(x=>GENERIC_WEAK.has(x));
+  const pushPair = (x,y,ev)=>{
+    if(allWeak([x,y])) return;
+    const k = [x,y].sort().join("|");
+    if(seenPair.has(k)) return;
+    seenPair.add(k);
+    pushKey(x+"+"+y, ev);
+  };
+
+  const allTerms = uniq([...foundNouns, ...foundActions, ...foundQuals]);
+  sentences.forEach(s=>{
+    const ns = norm(s);
+    const present = allTerms.filter(t=>ns.includes(norm(t)));
+    // 分类
+    const pn = present.filter(t=>foundNouns.includes(t));
+    const pa = present.filter(t=>foundActions.includes(t));
+    const pq = present.filter(t=>foundQuals.includes(t));
+    // 名词+操作 / 名词+限定 / 操作+限定
+    pn.forEach(n=>pa.forEach(a=>{ if(pairOk(n,a)) pushPair(n,a,s); }));
+    pn.forEach(n=>pq.forEach(q=>{ if(pairOk(n,q) && !GENERIC_BRANDS.has(n)) pushPair(n,q,s); }));
+    pa.forEach(a=>pq.forEach(q=>{ if(pairOk(a,q)) pushPair(a,q,s); }));
+    // 名词+操作+限定（三词去重）
+    if(pn.length&&pa.length&&pq.length){
+      const tri = [pn[0], pa[0], pq[0]];
+      const ntri = tri.map(norm);
+      if(!allWeak(tri) && new Set(ntri).size === ntri.length && !(ntri.some(x=>ntri.some(y=>x!==y && x.includes(y))))){
+        pushKey(tri.join("+"), s);
+      }
+    }
+  });
+
+  // 命中判定：词袋命中数 >= 阈值，或 curated 组合命中
+  const curatedHits = curated.filter(c=>{
+    const parts = c.split("+").map(x=>x.trim()).filter(Boolean);
+    return parts.length>=2 && parts.every(p=>allFound.some(f=>f===p || f.includes(p) || p.includes(f)));
+  });
+  const hit = foundCount >= threshold || curatedHits.length>0;
+
+  // 去重：同长度组合中，若对应词互相包含（如 种牙 ⊂ 当天种牙、口腔 ⊂ 口腔医院），
+  // 视为同一组合，只保留更短（更基础）的那个
+  const sigOf = c => c.split("+");
+  const wlen = c => c.split("+").join("").length;
+  const keep = [];
+  combos.forEach(c=>{
+    const A = sigOf(c);
+    const idx = keep.findIndex(k=>{
+      const B = sigOf(k);
+      return A.length===B.length && A.every((t,i)=> t===B[i] || t.includes(B[i]) || B[i].includes(t));
+    });
+    if(idx===-1) keep.push(c);
+    else if(wlen(c) < wlen(keep[idx])) keep[idx] = c;
+  });
+  combos.length = 0;
+  combos.push(...keep);
+
+  // 排序：先双词、后三词；同词数按各词在 ASR 中出现的先后
+  const posOf = t => {
+    let i = asr.indexOf(t);
+    if(i>=0) return i;
+    for(const v of Object.keys(ALIAS)) if(ALIAS[v]===t){ i = asr.indexOf(v); if(i>=0) return i; }
+    return Number.MAX_SAFE_INTEGER;
+  };
+  combos.sort((a,b)=>{
+    const A = a.split("+"), B = b.split("+");
+    if(A.length!==B.length) return A.length - B.length;
+    for(let i=0;i<A.length;i++){
+      const d = posOf(A[i]) - posOf(B[i]);
+      if(d) return d;
+    }
+    return a.localeCompare(b);
+  });
+
+  render({
+    scene, threshold, hit, foundCount, foundNouns, foundActions, foundQuals,
+    combos, comboEvid, curatedHits, baseExisted: !!base
+  });
+}
+
+function render(d){
+  const plain = a => `<div class="plaintext">${a.length?escapeHtml(a.join("、")):"无"}</div>`;
+
+  const comboHtml = d.combos.length
+    ? `<div class="plaintext">${escapeHtml(d.combos.slice(0,40).join("、"))}</div>`
+    : '<p class="empty">未生成组合（同句内无跨类别共现词）。</p>';
+
+  const curatedHtml = d.curatedHits.length
+    ? `<div class="section"><h3>命中内置强组合 <span class="tag">高置信</span> <button class="mini" onclick="copySection('curated')">复制</button></h3>${plain(d.curatedHits)}</div>`
+    : "";
+
+  const warn = d.baseExisted ? "" : `<p class="tip">⚠️ 该场景未内置词库，已使用通用词库兜底；建议在「自定义补充词库」中补充该场景专业词。</p>`;
+
+  $("result").innerHTML = `
+    <div class="banner ${d.hit?'hit':'miss'}">
+      ${d.hit? "✅ 命中场景" : "❌ 未命中场景"}
+      <span class="score">命中词数 ${d.foundCount} / 阈值 ${d.threshold}</span>
+    </div>
+    ${warn}
+    <div class="stat">
+      <div>专业名词 <b>${d.foundNouns.length}</b></div>
+      <div>专业操作词 <b>${d.foundActions.length}</b></div>
+      <div>上下文限定词 <b>${d.foundQuals.length}</b></div>
+      <div>强组合 <b>${d.combos.length}</b></div>
+    </div>
+
+    ${curatedHtml}
+
+    <div class="section">
+      <h3>场景专业名词 <button class="mini" onclick="copySection('nouns')">复制</button></h3>
+      ${plain(d.foundNouns)}
+    </div>
+    <div class="section">
+      <h3>专业操作词 <button class="mini" onclick="copySection('actions')">复制</button></h3>
+      ${plain(d.foundActions)}
+    </div>
+    <div class="section">
+      <h3>上下文限定词 <button class="mini" onclick="copySection('quals')">复制</button></h3>
+      ${plain(d.foundQuals)}
+    </div>
+    <div class="section">
+      <h3>强组合关键词（同句跨类别共现） <button class="mini" onclick="copySection('combos')">复制</button></h3>
+      ${comboHtml}
+    </div>
+  `;
+
+  window.__lastResult = d;
+  window.__lastText = buildText(d);
+}
+
+function buildText(d){
+  const line = a => a.length? a.join("、") : "无";
+  return [
+    `场景：${d.scene}`,
+    `结论：${d.hit?"命中":"未命中"}（命中词数 ${d.foundCount}，阈值 ${d.threshold}）`,
+    `专业名词：${line(d.foundNouns)}`,
+    `专业操作词：${line(d.foundActions)}`,
+    `上下文限定词：${line(d.foundQuals)}`,
+    `强组合关键词：${line(d.combos.slice(0,30))}`,
+    d.curatedHits.length? `命中内置强组合：${line(d.curatedHits)}` : ""
+  ].filter(Boolean).join("\n");
+}
+
+function copyText(t){
+  const fallback = ()=>{
+    const ta = document.createElement("textarea");
+    ta.value = t;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); alert("已复制到剪贴板"); }
+    catch(e){ alert("复制失败，请手动选择文本复制"); }
+    document.body.removeChild(ta);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(()=>alert("已复制到剪贴板")).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function copyResult(){
+  if(!window.__lastText){ alert("请先识别"); return; }
+  copyText(window.__lastText);
+}
+
+function copySection(kind){
+  const d = window.__lastResult;
+  if(!d){ alert("请先识别"); return; }
+  const map = {nouns:d.foundNouns, actions:d.foundActions, quals:d.foundQuals, combos:d.combos.slice(0,40), curated:d.curatedHits};
+  const arr = map[kind] || [];
+  copyText(arr.length? arr.join("、") : "无");
+}
+
+function exportTxt(){
+  const t = window.__lastText;
+  if(!t){ alert("请先识别"); return; }
+  const blob = new Blob([t], {type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "场景关键词结果.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function clearAll(){
+  $("scene").value=""; $("asr").value=""; $("custom").value=""; $("threshold").value=2;
+  $("result").innerHTML = '<p class="empty">填写场景与 ASR 后，点击「开始识别」。</p>';
+  window.__lastText="";
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+/* 初始化场景下拉（点击即展开，无需先清空） */
+(function initScenes(){
+  const input = $("scene");
+  const box = $("sceneList");
+  const all = Object.keys(LEXICON);
+  let active = -1;
+
+  function render(filter){
+    const q = String(filter||"").trim();
+    const list = q ? all.filter(k=>k.includes(q)) : all;
+    box.innerHTML = list.length
+      ? list.map(k=>`<div data-v="${escapeHtml(k)}">${escapeHtml(k)}</div>`).join("")
+      : '<div class="no">无匹配场景</div>';
+    active = -1;
+  }
+  function open(){ render(""); box.classList.add("show"); }
+  function close(){ box.classList.remove("show"); active = -1; }
+  function choose(v){ input.value = v; close(); }
+
+  input.addEventListener("click", open);
+  input.addEventListener("focus", open);
+  input.addEventListener("input", ()=>{ render(input.value); box.classList.add("show"); });
+  input.addEventListener("keydown", e=>{
+    const items = [...box.querySelectorAll("div[data-v]")];
+    if(e.key==="ArrowDown"){ e.preventDefault(); if(!box.classList.contains("show")) open(); active = Math.min(active+1, items.length-1); }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); active = Math.max(active-1, 0); }
+    else if(e.key==="Enter"){ if(active>=0 && items[active]){ e.preventDefault(); choose(items[active].getAttribute("data-v")); } }
+    else if(e.key==="Escape"){ close(); }
+    items.forEach((el,i)=>el.classList.toggle("active", i===active));
+  });
+  box.addEventListener("mousedown", e=>{
+    const t = e.target.closest("[data-v]");
+    if(t){ e.preventDefault(); choose(t.getAttribute("data-v")); }
+  });
+  document.addEventListener("click", e=>{
+    if(!(e.target.closest && e.target.closest(".field"))) close();
+  });
+})();
+</script>
+</body>
+</html>
