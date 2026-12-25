@@ -15,6 +15,21 @@
   .wrap{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
   header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
   header .logo{width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--brand);font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  header .logo.robot{position:relative;width:42px;height:42px;border-radius:14px;background:#fff;border:2px solid var(--brand);box-shadow:0 4px 14px rgba(0,0,0,.18);overflow:visible;animation:robotbob 3.6s ease-in-out infinite}
+  header .logo.robot svg{position:absolute;left:-7px;top:-11px;width:56px;height:64px;display:block;overflow:visible}
+  header .logo.robot .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+  @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+  @keyframes robotbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  header .logo.robot .expr{display:none;transform-box:fill-box;transform-origin:center}
+  header .logo.robot[data-expr="cute"] .expr-cute{display:block}
+  header .logo.robot[data-expr="happy"] .expr-happy{display:block;animation:happyhop .9s ease-in-out infinite}
+  header .logo.robot[data-expr="sleep"] .expr-sleep{display:block}
+  header .logo.robot[data-expr="coquette"] .expr-coquette{display:block;animation:coquettesway 1.6s ease-in-out infinite}
+  header .logo.robot .expr-sleep text{animation:zfloat 2.4s ease-in-out infinite}
+  header .logo.robot .expr-sleep text:nth-child(5){animation-delay:.6s}
+  @keyframes happyhop{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+  @keyframes coquettesway{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+  @keyframes zfloat{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
   header h1{font-size:21px;margin:0;color:#fff}
   header h1 .ver{font-size:16px;font-weight:700;color:#fff;background:rgba(255,255,255,.24);padding:3px 12px;border-radius:999px;vertical-align:middle;margin-left:8px;letter-spacing:.5px}
   header p{margin:0;color:rgba(255,255,255,.82);font-size:13px}
@@ -77,9 +92,54 @@
 </div>
 <div class="wrap">
   <header>
-    <div class="logo">识</div>
+    <div class="logo robot" title="小蓝一号" data-expr="cute">
+      <svg viewBox="0 0 56 64" aria-hidden="true">
+        <line x1="28" y1="5" x2="28" y2="12" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="28" cy="4" r="3.2" fill="#2563eb"/>
+        <rect x="2" y="26" width="5" height="12" rx="2.5" fill="#2563eb"/>
+        <rect x="49" y="26" width="5" height="12" rx="2.5" fill="#2563eb"/>
+
+        <!-- 可爱（默认） -->
+        <g class="expr expr-cute">
+          <circle cx="13" cy="38" r="3" fill="#ffc7d9"/>
+          <circle cx="43" cy="38" r="3" fill="#ffc7d9"/>
+          <rect class="eye" x="16" y="24" width="8" height="9" rx="4" fill="#1d4ed8"/>
+          <rect class="eye" x="32" y="24" width="8" height="9" rx="4" fill="#1d4ed8"/>
+          <path d="M24 41 Q28 45 32 41" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- 开心 -->
+        <g class="expr expr-happy">
+          <circle cx="13" cy="38" r="3" fill="#ffc7d9"/>
+          <circle cx="43" cy="38" r="3" fill="#ffc7d9"/>
+          <path d="M15 31 Q20 24 25 31" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+          <path d="M31 31 Q36 24 41 31" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+          <path d="M21 39 Q28 48 35 39 Z" fill="#2563eb"/>
+        </g>
+
+        <!-- 睡觉 -->
+        <g class="expr expr-sleep">
+          <line x1="16" y1="30" x2="24" y2="30" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="32" y1="30" x2="40" y2="30" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M25 43 Q28 41 31 43" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/>
+          <text x="39" y="22" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#2563eb">z</text>
+          <text x="44" y="15" font-family="Arial,sans-serif" font-size="8" font-weight="700" fill="#2563eb">z</text>
+        </g>
+
+        <!-- 撒娇 -->
+        <g class="expr expr-coquette">
+          <circle cx="13" cy="39" r="3" fill="#ffc7d9"/>
+          <circle cx="43" cy="39" r="3" fill="#ffc7d9"/>
+          <circle cx="20" cy="28" r="5" fill="#1d4ed8"/>
+          <circle cx="18.5" cy="26.3" r="1.6" fill="#ffffff"/>
+          <circle cx="36" cy="28" r="5" fill="#1d4ed8"/>
+          <circle cx="34.5" cy="26.3" r="1.6" fill="#ffffff"/>
+          <path d="M22.5 41 Q25.2 45 28 41 Q30.8 45 33.5 41" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
     <div>
-      <h1>小蓝一号 <span class="ver">v0.19</span></h1>
+      <h1>小蓝一号 <span class="ver">v0.24</span></h1>
       <p>导入 ASR → 自动抽取场景专业名词 / 专业操作词 / 强组合关键词 → 判定是否命中二级场景</p>
     </div>
   </header>
@@ -1785,23 +1845,14 @@ const LEXICON = {
       "对接企业",
       "对接买家",
       "资源对接",
-      "上市公司",
-      "股权",
       "股权变现",
       "卖股权",
       "打包卖掉",
       "换董事长",
-      "固定资产",
-      "营收",
-      "业绩",
-      "政策扶持",
-      "资金扶持",
       "估值",
       "收购",
       "辅导上市",
-      "流水要求",
-      "增加人手",
-      "真实营业"
+      "流水要求"
     ],
     "exclude": [
       "加盟",
@@ -2303,7 +2354,34 @@ const LEXICON = {
       "区域独家",
       "合约续约",
       "督导巡店",
-      "加盟合同"
+      "加盟合同",
+      "足浴包加工",
+      "足浴包",
+      "加工活",
+      "外发加工",
+      "代加工",
+      "加工合同",
+      "长期加工合同",
+      "封口机",
+      "多功能封口机",
+      "加工费",
+      "源头工厂",
+      "手工活",
+      "成品交货",
+      "计件",
+      "多劳多得",
+      "原材料",
+      "包装袋",
+      "小袋包装",
+      "拼团",
+      "设备厂",
+      "一机多用",
+      "拼团购买",
+      "成品",
+      "材料费",
+      "外发",
+      "兼职",
+      "加工户"
     ],
     "actions": [
       "招商",
@@ -2319,7 +2397,13 @@ const LEXICON = {
       "上门安装",
       "绑定",
       "分成",
-      "结算"
+      "结算",
+      "加工",
+      "封口",
+      "装袋",
+      "交货",
+      "垫资",
+      "补贴"
     ],
     "quals": [
       "加盟费",
@@ -2335,7 +2419,19 @@ const LEXICON = {
       "绑定收款",
       "上门安装",
       "商圈推广",
-      "客流量"
+      "客流量",
+      "长期合作",
+      "长期加工合同",
+      "不收押金",
+      "不收材料费",
+      "材料费",
+      "多劳多得",
+      "全额补贴",
+      "源头工厂",
+      "成品交货",
+      "加工费",
+      "垫资购买",
+      "一机多用"
     ],
     "strong": [
       "招商+加盟",
@@ -2376,7 +2472,22 @@ const LEXICON = {
       "加盟+说明会",
       "意向金+退还",
       "装修+支持",
-      "供货+折扣"
+      "供货+折扣",
+      "足浴包+加工",
+      "加工活+合作",
+      "外发+加工",
+      "加工+结算",
+      "封口机+补贴",
+      "长期+合作",
+      "原材料+提供",
+      "加工+合同",
+      "多劳+多得",
+      "成品+交货",
+      "计件+工资",
+      "加工费+结算",
+      "封口机+报销",
+      "源头工厂+合作",
+      "长期合作+合同"
     ],
     "anchors": [
       "招商",
@@ -2431,7 +2542,22 @@ const LEXICON = {
       "区域独家",
       "合约续约",
       "督导巡店",
-      "加盟合同"
+      "加盟合同",
+      "足浴包加工",
+      "足浴包",
+      "加工活",
+      "外发加工",
+      "代加工",
+      "加工合同",
+      "长期加工合同",
+      "封口机",
+      "多功能封口机",
+      "加工费",
+      "源头工厂",
+      "手工活",
+      "成品交货",
+      "计件",
+      "多劳多得"
     ],
     "exclude": [
       "创业导师",
@@ -7371,6 +7497,13 @@ function recognize(){
   const negativeHits = findFound(negatives, sentences).found;
   const hit = !negativeHits.length && (foundCount >= threshold || curatedHits.length>0 || anchorHits.length>0);
 
+  // 关键词反推校验：用本次抽出的关键词反查是否命中该场景（锚点 / 词袋阈值 / 内置强组合）
+  const reverse = { reasons: [] };
+  if(anchorHits.length) reverse.reasons.push("强锚点：" + anchorHits.join("、"));
+  if(curatedHits.length) reverse.reasons.push("内置强组合：" + curatedHits.join("、"));
+  if(foundCount >= threshold) reverse.reasons.push(`词袋命中 ${foundCount} ≥ 阈值 ${threshold}`);
+  if(negativeHits.length) reverse.reasons.push("命中否定/反义语境词：" + negativeHits.join("、"));
+
   // 去重：同长度组合中，若对应词互相包含（如 种牙 ⊂ 当天种牙、口腔 ⊂ 口腔医院），
   // 视为同一组合，只保留更短（更基础）的那个
   const sigOf = c => c.split("+");
@@ -7407,7 +7540,7 @@ function recognize(){
 
   render({
     scene, threshold, hit, foundCount, foundNouns, foundActions, foundQuals,
-    combos, comboEvid, curatedHits, anchorHits, negativeHits, asr, baseExisted: !!base
+    combos, comboEvid, curatedHits, anchorHits, negativeHits, reverse, asr, baseExisted: !!base
   });
 }
 
@@ -7479,6 +7612,18 @@ function render(d){
        <p class="tip">⚠️ 出现否定/反义语境词，已不计入本场景命中。</p>`
     : "";
 
+  // 关键词反推校验：用抽出的关键词反查场景是否命中
+  let reverseText;
+  if(d.hit){
+    reverseText = "✅ 反推命中 —— " + ((d.reverse && d.reverse.reasons.length) ? d.reverse.reasons.join("；") : "命中");
+  }else{
+    const rs = [];
+    if(d.negativeHits.length) rs.push("命中否定/反义语境词：" + d.negativeHits.join("、"));
+    rs.push("无强锚点 / 无内置强组合，词袋命中 " + d.foundCount + " < 阈值 " + d.threshold);
+    reverseText = "❌ 反推未命中 —— " + rs.join("；");
+  }
+  const reverseHtml = `<div class="section"><h3>关键词反推校验 <span class="tag">反推</span></h3><div class="plaintext">${escapeHtml(reverseText)}</div></div>`;
+
   const splitPlus = arr => (arr||[]).flatMap(c=>c.split("+").map(x=>x.trim())).filter(Boolean);
   const hlTerms = uniq([
     ...(d.foundNouns||[]), ...(d.foundActions||[]), ...(d.foundQuals||[]), ...(d.anchorHits||[]),
@@ -7495,6 +7640,7 @@ function render(d){
     </div>
     ${warn}
     ${negHtml}
+    ${reverseHtml}
     ${asrHlHtml}
     <div class="stat">
       <div>专业名词 <b>${d.foundNouns.length}</b></div>
@@ -7531,9 +7677,16 @@ function render(d){
 
 function buildText(d){
   const line = a => a.length? a.join("、") : "无";
+  const rs = [];
+  if(d.negativeHits.length) rs.push("命中否定/反义语境词：" + d.negativeHits.join("、"));
+  rs.push(`无强锚点 / 无内置强组合，词袋命中 ${d.foundCount} < 阈值 ${d.threshold}`);
+  const reverseLine = d.hit
+    ? `关键词反推：命中${(d.reverse && d.reverse.reasons.length)? "（"+d.reverse.reasons.join("；")+"）" : ""}`
+    : `关键词反推：未命中（${rs.join("；")}）`;
   return [
     `场景：${d.scene}`,
     `结论：${d.hit?"命中":"未命中"}（命中词数 ${d.foundCount}，阈值 ${d.threshold}）`,
+    reverseLine,
     `专业名词：${line(d.foundNouns)}`,
     `专业操作词：${line(d.foundActions)}`,
     `上下文限定词：${line(d.foundQuals)}`,
@@ -7636,8 +7789,30 @@ function escapeHtml(s){
   });
 })();
 
+/* 机器人表情：不定时切换（可爱 / 开心 / 撒娇 / 睡觉） */
+(function robotFace(){
+  const el = document.querySelector && document.querySelector(".logo.robot");
+  if(!el || !el.setAttribute) return;
+  // 停留时长：可爱最长 → 睡觉 → 撒娇 → 开心最短（毫秒区间）
+  const plan = [
+    {name:"cute",     min:14000, max:18000},
+    {name:"sleep",    min:10000, max:13000},
+    {name:"coquette", min:7000,  max:9000},
+    {name:"happy",    min:4000,  max:6000}
+  ];
+  let idx = 0;
+  el.setAttribute("data-expr", plan[idx].name);
+  function waitFor(p){ return p.min + Math.random()*(p.max - p.min); }
+  function next(){
+    idx = (idx + 1) % plan.length;
+    el.setAttribute("data-expr", plan[idx].name);
+    setTimeout(next, waitFor(plan[idx]));
+  }
+  setTimeout(next, waitFor(plan[0]));
+})();
+
 /* 版本检测：页面内置版本与服务器 version.json 不一致时，提示刷新页面 */
-const APP_VERSION = "0.19";
+const APP_VERSION = "0.24";
 function showUpdateBanner(){
   const el = $("updateBanner");
   if(el) el.classList.add("show");
