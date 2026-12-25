@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>场景关键词识别工具 · 强组合关键词生成</title>
+<title>小蓝一号 · 场景关键词识别</title>
 <style>
   :root{
     --bg:#0b2559; --card:#ffffff; --line:#e3e8f0; --text:#1f2937; --sub:#6b7280;
@@ -64,14 +64,22 @@
   summary{cursor:pointer;font-size:13px;color:var(--brand)}
   details ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:#475569}
   .tip{font-size:12px;color:var(--sub);margin-top:8px}
+  .update-banner{position:fixed;top:0;left:0;right:0;z-index:9999;display:none;align-items:center;justify-content:center;gap:14px;padding:11px 16px;background:#f59e0b;color:#111827;font-size:14px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.22)}
+  .update-banner.show{display:flex}
+  .update-banner button{border:none;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;background:#111827;color:#fff;font-family:inherit}
+  .update-banner button:hover{background:#374151}
 </style>
 </head>
 <body>
+<div id="updateBanner" class="update-banner">
+  <span>当前页面已更新，请刷新页面</span>
+  <button onclick="location.reload(true)">立即刷新</button>
+</div>
 <div class="wrap">
   <header>
     <div class="logo">识</div>
     <div>
-      <h1>场景关键词识别工具 <span class="ver">v0.15</span></h1>
+      <h1>小蓝一号 <span class="ver">v0.18</span></h1>
       <p>导入 ASR → 自动抽取场景专业名词 / 专业操作词 / 强组合关键词 → 判定是否命中二级场景</p>
     </div>
   </header>
@@ -1171,7 +1179,22 @@ const LEXICON = {
       "打官司",
       "告他",
       "找律师",
-      "走法律程序"
+      "走法律程序",
+      "新公司法",
+      "公司法",
+      "注册资本",
+      "实缴",
+      "知识产权",
+      "注册资本实缴",
+      "知识产权出资",
+      "知识产权实缴",
+      "合规办理",
+      "企业合规",
+      "合规咨询",
+      "招投标",
+      "案例资料",
+      "公司法规定",
+      "政策解读"
     ],
     "actions": [
       "起诉",
@@ -1182,14 +1205,20 @@ const LEXICON = {
       "追回",
       "调解",
       "仲裁",
-      "协商"
+      "协商",
+      "实缴",
+      "出资",
+      "合规办理"
     ],
     "quals": [
       "前期收费",
       "先交尾款",
       "受理成本费",
       "风险代理",
-      "按比例收费"
+      "按比例收费",
+      "五年内",
+      "逾期公示",
+      "不占用现金流"
     ],
     "strong": [
       "律所+退费",
@@ -1208,7 +1237,15 @@ const LEXICON = {
       "工伤+赔偿",
       "合同+纠纷",
       "抚养权+争夺",
-      "执行+申请"
+      "执行+申请",
+      "公司法+注册资本",
+      "注册资本+实缴",
+      "知识产权+实缴",
+      "知识产权+出资",
+      "合规+办理",
+      "招投标+资质",
+      "政策+解读",
+      "案例+资料"
     ],
     "anchors": [
       "律师",
@@ -1244,7 +1281,12 @@ const LEXICON = {
       "打官司",
       "告他",
       "找律师",
-      "走法律程序"
+      "走法律程序",
+      "新公司法",
+      "公司法",
+      "注册资本",
+      "实缴",
+      "知识产权"
     ],
     "exclude": [
       "催收",
@@ -7462,6 +7504,26 @@ function escapeHtml(s){
     if(!(e.target.closest && e.target.closest(".field"))) close();
   });
 })();
+
+/* 版本检测：页面内置版本与服务器 version.json 不一致时，提示刷新页面 */
+const APP_VERSION = "0.18";
+function showUpdateBanner(){
+  const el = $("updateBanner");
+  if(el) el.classList.add("show");
+}
+async function checkVersion(){
+  try{
+    const res = await fetch("./version.json?_=" + Date.now(), {cache:"no-store"});
+    if(!res.ok) return;
+    const data = await res.json();
+    if(data && data.version && String(data.version) !== APP_VERSION) showUpdateBanner();
+  }catch(e){ /* 离线或本地打开时忽略 */ }
+}
+if(typeof fetch === "function"){
+  checkVersion();
+  setInterval(checkVersion, 60000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkVersion(); });
+}
 </script>
 </body>
 </html>
