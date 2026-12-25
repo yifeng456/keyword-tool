@@ -7793,22 +7793,18 @@ function escapeHtml(s){
 (function robotFace(){
   const el = document.querySelector && document.querySelector(".logo.robot");
   if(!el || !el.setAttribute) return;
-  // 停留时长：可爱最长 → 睡觉 → 撒娇 → 开心最短（毫秒区间）
-  const plan = [
-    {name:"cute",     min:14000, max:18000},
-    {name:"sleep",    min:10000, max:13000},
-    {name:"coquette", min:7000,  max:9000},
-    {name:"happy",    min:4000,  max:6000}
-  ];
-  let idx = 0;
-  el.setAttribute("data-expr", plan[idx].name);
-  function waitFor(p){ return p.min + Math.random()*(p.max - p.min); }
+  // 各表情停留时长（毫秒）：可爱 2 分钟、睡觉 30s、撒娇 10s、开心 4s；每次随机切换到下一个表情
+  const duration = {cute:120000, sleep:30000, coquette:10000, happy:4000};
+  const names = Object.keys(duration);
+  let cur = "cute";
+  el.setAttribute("data-expr", cur);
   function next(){
-    idx = (idx + 1) % plan.length;
-    el.setAttribute("data-expr", plan[idx].name);
-    setTimeout(next, waitFor(plan[idx]));
+    const others = names.filter(n=>n!==cur);
+    cur = others[Math.floor(Math.random()*others.length)];
+    el.setAttribute("data-expr", cur);
+    setTimeout(next, duration[cur]);
   }
-  setTimeout(next, waitFor(plan[0]));
+  setTimeout(next, duration[cur]);
 })();
 
 /* 版本检测：页面内置版本与服务器 version.json 不一致时，提示刷新页面 */
