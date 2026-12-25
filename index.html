@@ -16,7 +16,7 @@
   header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
   header .logo{width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--brand);font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   header h1{font-size:21px;margin:0;color:#fff}
-  header h1 .ver{font-size:12px;font-weight:600;color:#fff;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;vertical-align:middle;margin-left:6px}
+  header h1 .ver{font-size:16px;font-weight:700;color:#fff;background:rgba(255,255,255,.24);padding:3px 12px;border-radius:999px;vertical-align:middle;margin-left:8px;letter-spacing:.5px}
   header p{margin:0;color:rgba(255,255,255,.82);font-size:13px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   @media(max-width:900px){.grid{grid-template-columns:1fr}}
@@ -42,6 +42,9 @@
   .section{margin-bottom:18px}
   .section h3{font-size:13px;color:var(--sub);margin:0 0 8px;font-weight:600}
   .plaintext{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.9;word-break:break-all;user-select:text;-webkit-user-select:text;cursor:text}
+  .asrhl{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.9;word-break:break-all;white-space:pre-wrap;max-height:260px;overflow:auto;user-select:text;-webkit-user-select:text}
+  .asrhl mark.hl{background:#fee2e2;color:#b91c1c;font-weight:700;border-radius:3px;padding:0 2px}
+  .asrhl mark.hlneg{background:#e5e7eb;color:#374151;font-weight:700;border-radius:3px;padding:0 2px;text-decoration:line-through}
   .mini{margin-left:8px;background:#eef2f7;color:#374151;border:1px solid #dfe3ff;border-radius:6px;padding:1px 8px;font-size:11px;cursor:pointer}
   .mini:hover{background:#e2e8f0}
   .field{position:relative}
@@ -68,7 +71,7 @@
   <header>
     <div class="logo">识</div>
     <div>
-      <h1>场景关键词识别工具 <span class="ver">v0.10</span></h1>
+      <h1>场景关键词识别工具 <span class="ver">v0.11</span></h1>
       <p>导入 ASR → 自动抽取场景专业名词 / 专业操作词 / 强组合关键词 → 判定是否命中二级场景</p>
     </div>
   </header>
@@ -6533,8 +6536,54 @@ function recognize(){
 
   render({
     scene, threshold, hit, foundCount, foundNouns, foundActions, foundQuals,
-    combos, comboEvid, curatedHits, anchorHits, negativeHits, baseExisted: !!base
+    combos, comboEvid, curatedHits, anchorHits, negativeHits, asr, baseExisted: !!base
   });
+}
+
+/* ASR 命中高亮：把命中的关键词在原文里标红（否定语境词标灰删除线），便于核对是否真实出现在本通通话 */
+function highlightAsr(asr, terms, negTerms){
+  // 去空白归一化并保留原位置映射
+  const cleanChars = [], idxMap = [];
+  for(let i=0;i<asr.length;i++){
+    if(/\s/.test(asr[i])) continue;
+    cleanChars.push(asr[i]); idxMap.push(i);
+  }
+  const clean = cleanChars.join("");
+  const marks = [];
+  const add = (t, type)=>{
+    if(!t) return;
+    const cands = [t];
+    for(const k of Object.keys(ALIAS)) if(ALIAS[k]===t) cands.push(k);
+    for(const c of cands){
+      const nc = norm(c);
+      if(!nc) continue;
+      let idx = 0;
+      while((idx = clean.indexOf(nc, idx)) !== -1){
+        const s = idxMap[idx], e = idxMap[idx+nc.length-1]+1;
+        marks.push([s, e, type]);
+        idx += nc.length;
+      }
+    }
+  };
+  (terms||[]).forEach(t=>add(t,"hl"));
+  (negTerms||[]).forEach(t=>add(t,"hlneg"));
+  marks.sort((a,b)=> a[0]-b[0] || b[1]-a[1] || (a[2]==="hl"?-1:1));
+  const merged = [];
+  for(const m of marks){
+    const last = merged[merged.length-1];
+    if(last && m[0] < last[1]){
+      last[1] = Math.max(last[1], m[1]);
+      if(m[2]==="hl") last[2]="hl";
+    } else merged.push([m[0], m[1], m[2]]);
+  }
+  let html = "", pos = 0;
+  for(const [s,e,type] of merged){
+    html += escapeHtml(asr.slice(pos, s));
+    html += `<mark class="${type}">${escapeHtml(asr.slice(s,e))}</mark>`;
+    pos = e;
+  }
+  html += escapeHtml(asr.slice(pos));
+  return html;
 }
 
 function render(d){
@@ -6559,6 +6608,11 @@ function render(d){
        <p class="tip">⚠️ 出现否定/反义语境词，已不计入本场景命中。</p>`
     : "";
 
+  const hlTerms = uniq([...(d.foundNouns||[]), ...(d.foundActions||[]), ...(d.foundQuals||[]), ...(d.anchorHits||[])]);
+  const asrHlHtml = d.asr
+    ? `<div class="section"><h3>ASR 命中高亮 <span class="tag">红=命中词 · 灰删除线=否定语境词</span><button class="mini" onclick="copySection('asrhl')">复制</button></h3><div class="asrhl">${highlightAsr(d.asr, hlTerms, d.negativeHits)}</div></div>`
+    : "";
+
   $("result").innerHTML = `
     <div class="banner ${d.hit?'hit':'miss'}">
       ${d.hit? "✅ 命中场景" : (d.negativeHits.length? "❌ 未命中场景（否定语境）" : "❌ 未命中场景")}
@@ -6566,6 +6620,7 @@ function render(d){
     </div>
     ${warn}
     ${negHtml}
+    ${asrHlHtml}
     <div class="stat">
       <div>专业名词 <b>${d.foundNouns.length}</b></div>
       <div>专业操作词 <b>${d.foundActions.length}</b></div>
@@ -6594,6 +6649,7 @@ function render(d){
     </div>
   `;
 
+  d._hlTerms = hlTerms;
   window.__lastResult = d;
   window.__lastText = buildText(d);
 }
@@ -6640,7 +6696,7 @@ function copyResult(){
 function copySection(kind){
   const d = window.__lastResult;
   if(!d){ alert("请先识别"); return; }
-  const map = {nouns:d.foundNouns, actions:d.foundActions, quals:d.foundQuals, combos:d.combos.slice(0,40), curated:d.curatedHits, anchors:d.anchorHits, negatives:d.negativeHits};
+  const map = {nouns:d.foundNouns, actions:d.foundActions, quals:d.foundQuals, combos:d.combos.slice(0,40), curated:d.curatedHits, anchors:d.anchorHits, negatives:d.negativeHits, asrhl:d._hlTerms};
   const arr = map[kind] || [];
   copyText(arr.length? arr.join("、") : "无");
 }
