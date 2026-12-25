@@ -6,20 +6,21 @@
 <title>场景关键词识别工具 · 强组合关键词生成</title>
 <style>
   :root{
-    --bg:#f5f7fb; --card:#ffffff; --line:#e3e8f0; --text:#1f2937; --sub:#6b7280;
+    --bg:#0b2559; --card:#ffffff; --line:#e3e8f0; --text:#1f2937; --sub:#6b7280;
     --brand:#2563eb; --brand2:#1e40af; --ok:#059669; --warn:#d97706; --bad:#dc2626;
+    --blue-deep:#0b2559; --blue-mid:#1d4ed8; --blue-light:#3b82f6;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.6}
-  .wrap{max-width:1200px;margin:0 auto;padding:24px 20px 60px}
-  header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-  header .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px}
-  header h1{font-size:20px;margin:0}
-  header h1 .ver{font-size:12px;font-weight:600;color:var(--brand);background:rgba(37,99,235,.1);padding:2px 8px;border-radius:999px;vertical-align:middle;margin-left:6px}
-  header p{margin:0;color:var(--sub);font-size:13px}
+  body{margin:0;min-height:100vh;background:linear-gradient(160deg,#0b2559 0%,#1d4ed8 55%,#3b82f6 100%);background-attachment:fixed;color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.6}
+  .wrap{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+  header .logo{width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--brand);font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  header h1{font-size:21px;margin:0;color:#fff}
+  header h1 .ver{font-size:12px;font-weight:600;color:#fff;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;vertical-align:middle;margin-left:6px}
+  header p{margin:0;color:rgba(255,255,255,.82);font-size:13px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   @media(max-width:900px){.grid{grid-template-columns:1fr}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(17,24,39,.04)}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.6);border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(3,18,55,.18)}
   .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
   .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand)}
   label{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
@@ -56,7 +57,7 @@
   .stat b{color:var(--brand);font-size:16px;margin-left:6px}
   .tag{display:inline-block;background:#eff6ff;color:#1d4ed8;border-radius:6px;padding:1px 7px;font-size:11px;margin-left:6px}
   .empty{color:#9ca3af;font-size:13px}
-  details{margin-top:10px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  details{margin-top:18px;background:#fff;border:1px solid rgba(255,255,255,.6);border-radius:12px;padding:12px 16px;box-shadow:0 10px 30px rgba(3,18,55,.18)}
   summary{cursor:pointer;font-size:13px;color:var(--brand)}
   details ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:#475569}
   .tip{font-size:12px;color:var(--sub);margin-top:8px}
@@ -67,7 +68,7 @@
   <header>
     <div class="logo">识</div>
     <div>
-      <h1>场景关键词识别工具 <span class="ver">v0.8</span></h1>
+      <h1>场景关键词识别工具 <span class="ver">v0.10</span></h1>
       <p>导入 ASR → 自动抽取场景专业名词 / 专业操作词 / 强组合关键词 → 判定是否命中二级场景</p>
     </div>
   </header>
@@ -6335,9 +6336,6 @@ const LEXICON = {
 
 /* 常见 ASR 变体 → 标准词（无错字表时先内置一批） */
 const ALIAS = {
-  "住在中心": "助贷中心",
-  "租贷中心": "助贷中心",
-  "个人贷款中心": "助贷中心",
   "学号转网": "携号转网",
   "学校转网": "携号转网",
   "AB代": "AB贷",
