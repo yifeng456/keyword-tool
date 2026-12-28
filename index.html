@@ -13,9 +13,9 @@
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;background:linear-gradient(160deg,#0b2559 0%,#1d4ed8 55%,#3b82f6 100%);background-attachment:fixed;color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.6}
   .wrap{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
-  header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
-  header .logo{width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--brand);font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-  header .logo.robot{position:relative;width:42px;height:42px;border-radius:14px;background:#fff;border:2px solid var(--brand);box-shadow:0 4px 14px rgba(0,0,0,.18);overflow:visible;animation:robotbob 3.6s ease-in-out infinite}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  header .logo{flex:0 0 auto;width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--brand);font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  header .logo.robot{position:relative;flex:0 0 42px;width:42px;height:42px;border-radius:14px;background:#fff;border:2px solid var(--brand);box-shadow:0 4px 14px rgba(0,0,0,.18);overflow:visible;animation:robotbob 3.6s ease-in-out infinite}
   header .logo.robot svg{position:absolute;left:-7px;top:-11px;width:56px;height:64px;display:block;overflow:visible}
   header .logo.robot .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
   @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
@@ -33,6 +33,7 @@
   header h1{font-size:21px;margin:0;color:#fff}
   header h1 .ver{font-size:16px;font-weight:700;color:#fff;background:rgba(255,255,255,.24);padding:3px 12px;border-radius:999px;vertical-align:middle;margin-left:8px;letter-spacing:.5px}
   header p{margin:0;color:rgba(255,255,255,.82);font-size:13px}
+header .header-title{flex:1 1 260px;min-width:0}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   @media(max-width:900px){.grid{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid rgba(255,255,255,.6);border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(3,18,55,.18)}
@@ -82,10 +83,21 @@
   .update-banner{position:fixed;top:0;left:0;right:0;z-index:9999;display:none;align-items:center;justify-content:center;gap:14px;padding:11px 16px;background:#f59e0b;color:#111827;font-size:14px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.22)}
   .update-banner.show{display:flex}
   .update-banner button{border:none;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;background:#111827;color:#fff;font-family:inherit}
-  .update-banner button:hover{background:#374151}
+.update-banner button:hover{background:#374151}
+/* 自动识别场景 */
+.auto-item{border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#fafbff}
+.auto-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.auto-head .score{margin-left:auto;font-size:12px;color:#64748b}
+.auto-head .mini{margin-left:0}
+.auto-item .plaintext{margin-top:8px}
+.auto-detail{margin-top:10px;border-top:1px dashed #dbe3f0;padding-top:10px}
+.auto-detail .section{margin-bottom:10px}
 /* 版本更新说明 */
-header .chg-btn{margin-left:auto;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .15s}
-header .chg-btn:hover{background:rgba(255,255,255,.32)}
+.header-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex:0 0 auto}
+header .chg-btn,header .nav-btn{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .15s}
+header .chg-btn:hover,header .nav-btn:hover{background:rgba(255,255,255,.32)}
+header .nav-btn{background:rgba(255,255,255,.9);color:#1d4ed8;border-color:#fff}
+header .nav-btn:hover{background:#fff}
 .chg-overlay{position:fixed;inset:0;z-index:9998;background:rgba(3,18,55,.55);display:none;align-items:center;justify-content:center;padding:20px}
 .chg-overlay.show{display:flex}
 .chg-panel{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:80vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 50px rgba(3,18,55,.35)}
@@ -153,11 +165,14 @@ header .chg-btn:hover{background:rgba(255,255,255,.32)}
         </g>
       </svg>
     </div>
-    <div>
-      <h1>小蓝一号 <span class="ver">v0.28</span></h1>
+    <div class="header-title">
+      <h1>小蓝一号 <span class="ver">v0.30</span></h1>
       <p>导入 ASR → 自动抽取场景专业名词 / 专业操作词 / 强组合关键词 → 判定是否命中二级场景</p>
     </div>
-    <button class="chg-btn" onclick="openChangelog()">版本更新说明</button>
+    <div class="header-actions">
+      <button class="nav-btn" onclick="openAutoView()">自动识别场景 →</button>
+      <button class="chg-btn" onclick="openChangelog()">版本更新说明</button>
+    </div>
   </header>
 
   <div id="chgOverlay" class="chg-overlay" onclick="if(event.target===this)closeChangelog()">
@@ -167,6 +182,7 @@ header .chg-btn:hover{background:rgba(255,255,255,.32)}
     </div>
   </div>
 
+  <div id="mainView">
   <div class="grid">
     <!-- 输入 -->
     <div class="card">
@@ -218,6 +234,35 @@ header .chg-btn:hover{background:rgba(255,255,255,.32)}
       <li><b>只从 ASR 抽取</b>：所有输出词都经过「ASR 全文包含」校验，不会出现 ASR 里没有的词。</li>
     </ul>
   </details>
+  </div>
+
+  <!-- 自动识别场景页面 -->
+  <div id="autoView" style="display:none">
+    <div class="card">
+      <h2><span class="dot"></span>自动识别场景</h2>
+      <p class="hint">粘贴一段 ASR，系统自动扫描全部 50 个二级场景，按命中证据（强锚点 / 内置强组合 / 词袋）打分排序，输出最可能的场景及依据。</p>
+      <label>本通 ASR 文本</label>
+      <textarea id="autoAsr" placeholder="把通话的语音转写内容粘贴到这里…"></textarea>
+      <div class="row">
+        <div>
+          <label>命中阈值（袋内命中 N 个即判命中）</label>
+          <input id="autoThreshold" type="number" min="1" max="10" value="2" />
+        </div>
+      </div>
+      <div class="btns">
+        <button class="primary" onclick="autoRecognize()">开始自动识别</button>
+        <button class="ghost" onclick="clearAuto()">清空</button>
+        <button class="ghost" onclick="copyResult()">复制结果</button>
+        <button class="ghost" onclick="exportTxt()">导出 TXT</button>
+        <button class="ghost" onclick="closeAutoView()">返回主页面</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2><span class="dot"></span>自动识别结果</h2>
+      <div id="autoResult"><p class="empty">粘贴 ASR 后，点击「开始自动识别」。</p></div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -7854,6 +7899,176 @@ function recognize(){
   });
 }
 
+/* ============ 自动识别场景 ============ */
+let _wordSceneCnt = null;
+function wordSceneCount(){
+  if(_wordSceneCnt) return _wordSceneCnt;
+  const m = {};
+  Object.keys(LEXICON).forEach(sc=>{
+    const seen = new Set();
+    const e = LEXICON[sc];
+    ["anchors","nouns","actions","quals","strong","negatives"].forEach(f=>{
+      (e[f]||[]).forEach(w=>{
+        String(w).split("+").forEach(x=>{
+          x = norm(x); if(x) seen.add(x);
+        });
+      });
+    });
+    seen.forEach(w=>{ m[w] = (m[w]||0)+1; });
+  });
+  _wordSceneCnt = m;
+  return m;
+}
+function wordWeight(w){
+  const n = wordSceneCount()[norm(w)] || 1;
+  return 1 / (1 + (n-1)*0.5);
+}
+function evalScene(scene, asr, threshold){
+  const base = LEXICON[scene];
+  if(!base) return null;
+  const sentences = splitSentences(asr);
+  const fn = findFound(base.nouns||[], sentences);
+  const fa = findFound(base.actions||[], sentences);
+  const fq = findFound(base.quals||[], sentences);
+  const found = uniq([...fn.found, ...fa.found, ...fq.found]);
+  const foundCount = found.length;
+  const curatedHits = (base.strong||[]).filter(c=>{
+    const parts = c.split("+").map(x=>x.trim()).filter(Boolean);
+    if(parts.length<2) return false;
+    return findFound(parts, sentences).found.length === parts.length;
+  });
+  const anchorHits = findFound(base.anchors||[], sentences).found;
+  const negativeHits = findFound(base.negatives||[], sentences, false).found;
+  const hit = !negativeHits.length && (foundCount >= threshold || curatedHits.length>0 || anchorHits.length>0);
+  let bagScore = 0;
+  found.forEach(w=>{ bagScore += wordWeight(w); });
+  const anchorScore = anchorHits.reduce((x,w)=> x + 3*wordWeight(w), 0);
+  const curatedScore = curatedHits.reduce((x,c)=> x + 2*wordWeight(c.split("+")[0]), 0);
+  const score = hit ? Math.round((anchorScore + curatedScore + bagScore) * 10) / 10 : 0;
+  const anchorDetail = anchorHits.map(w=>({w, s: Math.round(3*wordWeight(w)*10)/10}));
+  const curatedDetail = curatedHits.map(c=>({w:c, s: Math.round(2*wordWeight(c.split("+")[0])*10)/10}));
+  const bagDetail = found.map(w=>({w, s: Math.round(wordWeight(w)*10)/10}));
+  const comp = { anchor: Math.round(anchorScore*10)/10, curated: Math.round(curatedScore*10)/10, bag: Math.round(bagScore*10)/10 };
+  return {scene, hit, score, foundCount, found, foundNouns: fn.found, foundActions: fa.found, foundQuals: fq.found, curatedHits, anchorHits, negativeHits, threshold, anchorDetail, curatedDetail, bagDetail, comp};
+}
+function autoRecognize(){
+  const asr = $("autoAsr").value.trim();
+  const threshold = Math.max(1, parseInt($("autoThreshold").value||"2",10));
+  if(!asr){
+    $("autoResult").innerHTML = '<p class="empty">请先粘贴 ASR 文本。</p>';
+    return;
+  }
+  const all = Object.keys(LEXICON).map(sc=>evalScene(sc, asr, threshold));
+  const hits = all.filter(x=>x && x.hit).sort((a,b)=> b.score - a.score || b.anchorHits.length - a.anchorHits.length || b.foundCount - a.foundCount);
+  window.__autoHits = hits;
+  window.__autoAsr = asr;
+  renderAuto(asr, hits, all.length, threshold);
+}
+function openAutoView(){
+  $("mainView").style.display = "none";
+  $("autoView").style.display = "block";
+  window.scrollTo(0,0);
+}
+function closeAutoView(){
+  $("autoView").style.display = "none";
+  $("mainView").style.display = "block";
+  window.scrollTo(0,0);
+}
+function clearAuto(){
+  $("autoAsr").value = "";
+  $("autoThreshold").value = 2;
+  $("autoResult").innerHTML = '<p class="empty">粘贴 ASR 后，点击「开始自动识别」。</p>';
+  window.__lastText = "";
+  window.__lastResult = null;
+}
+function confOf(x, hits){
+  const second = hits[1]? hits[1].score : 0;
+  const gap = x.score - second;
+  if(x.anchorHits.length >= 1 && gap >= 1.5) return "高置信";
+  if(x.curatedHits.length >= 1 && gap >= 1.0) return "中置信";
+  return "待确认";
+}
+function autoItemLine(x, i, hits){
+  const conf = confOf(x, hits);
+  const rs = [];
+  if(x.anchorHits.length) rs.push("强锚点：" + x.anchorHits.join("、"));
+  if(x.curatedHits.length) rs.push("内置强组合：" + x.curatedHits.join("、"));
+  if(x.found.length) rs.push(`词袋命中 ${x.foundCount}：` + x.found.slice(0,20).join("、"));
+  if(x.negativeHits.length) rs.push("否定语境词：" + x.negativeHits.join("、"));
+  return `${i+1}. ${x.scene}（得分 ${x.score}，${conf}）\n   依据：${rs.join("；") || "无"}`;
+}
+function buildAutoText(hits, scanned, threshold){
+  const lines = [`自动识别结果（共扫描 ${scanned} 个场景，命中 ${hits.length} 个，阈值 ${threshold}）`];
+  if(!hits.length){ lines.push("未匹配到任何场景（疑似未命中），建议人工确认或补充词库。"); return lines.join("\n"); }
+  hits.slice(0,10).forEach((x,i)=>{ lines.push(autoItemLine(x,i,hits)); });
+  return lines.join("\n");
+}
+function renderAuto(asr, hits, scanned, threshold){
+  const top = hits.slice(0,5);
+  let body;
+  if(!top.length){
+    body = '<p class="empty">未匹配到任何场景（疑似未命中）。可人工确认场景，或在「自定义补充词库」补充该通电话的关键词后重试。</p>';
+  }else{
+    body = top.map((x,i)=>{
+      const conf = confOf(x, hits);
+      const rs = [];
+      if(x.anchorHits.length) rs.push("强锚点：" + x.anchorHits.join("、"));
+      if(x.curatedHits.length) rs.push("内置强组合：" + x.curatedHits.join("、"));
+      if(x.found.length) rs.push(`词袋命中 ${x.foundCount}：` + x.found.slice(0,20).join("、"));
+      if(x.negativeHits.length) rs.push("否定语境词：" + x.negativeHits.join("、"));
+      return `<div class="auto-item">
+        <div class="auto-head"><b>${i+1}. ${escapeHtml(x.scene)}</b><span class="tag">${conf}</span><span class="score">得分 ${x.score}</span><button class="mini" onclick="toggleAutoDetail(${i})">查看明细</button></div>
+        <div class="plaintext">命中依据：${escapeHtml(rs.join("；") || "无")}</div>
+        <div class="auto-detail" id="autoDetail${i}" style="display:none"></div>
+      </div>`;
+    }).join("");
+  }
+  $("autoResult").innerHTML = `
+    <div class="banner ${hits.length?'hit':'miss'}">
+      ${hits.length? "🔍 自动识别：命中 "+hits.length+" 个场景" : "🔍 自动识别：未命中"}
+      <span class="score">扫描 ${scanned} 个场景 · 阈值 ${threshold}</span>
+    </div>
+    <p class="tip">按得分排序（强锚点 &gt; 内置强组合 &gt; 词袋，多场景共享词自动降权）；疑似/低置信结果建议人工复核。</p>
+    ${body}
+  `;
+  window.__lastResult = null;
+  window.__lastText = buildAutoText(hits, scanned, threshold);
+}
+function buildAutoDetail(x){
+  const listSc = arr => arr.length ? arr.map(o=>escapeHtml(o.w)+"（"+o.s+"分）").join("、") : "无";
+  const splitPlus = arr => (arr||[]).flatMap(c=>c.split("+").map(t=>t.trim())).filter(Boolean);
+  const hlTerms = uniq([...(x.found||[]), ...(x.anchorHits||[]), ...splitPlus(x.curatedHits)]);
+  const hl = window.__autoAsr
+    ? `<div class="section"><h3>ASR 命中高亮 <span class="tag">红=命中词 · 灰删除线=否定语境词</span></h3><div class="asrhl">${highlightAsr(window.__autoAsr, hlTerms, x.negativeHits)}</div></div>`
+    : "";
+  return `<div class="section"><h3>得分构成 <span class="tag">总分 ${x.score}</span></h3>
+      <div class="plaintext">总分 ${x.score} = 强锚点 ${x.comp.anchor} + 内置强组合 ${x.comp.curated} + 词袋 ${x.comp.bag}</div></div>
+    <div class="section"><h3>强锚点（3分×稀有度权重）</h3><div class="plaintext">${listSc(x.anchorDetail)}</div></div>
+    <div class="section"><h3>内置强组合（2分×稀有度权重）</h3><div class="plaintext">${listSc(x.curatedDetail)}</div></div>
+    <div class="section"><h3>词袋命中词（按稀有度加权）</h3><div class="plaintext">${listSc(x.bagDetail)}</div></div>
+    ${x.negativeHits.length? `<div class="section"><h3>命中否定/反义语境词</h3><div class="plaintext">${escapeHtml(x.negativeHits.join("、"))}</div></div>`:""}
+    ${hl}
+    <div class="btns" style="margin-top:10px"><button class="ghost" data-scene="${escapeHtml(x.scene)}" onclick="useScene(this.getAttribute('data-scene'))">用该场景在主页面完整识别 →</button></div>`;
+}
+function toggleAutoDetail(i){
+  const hits = window.__autoHits || [];
+  const x = hits[i];
+  const el = document.getElementById("autoDetail"+i);
+  if(!x || !el) return;
+  const showing = el.style.display && el.style.display !== "none";
+  if(showing){ el.style.display = "none"; return; }
+  if(!el.dataset || el.dataset.done !== "1"){
+    el.innerHTML = buildAutoDetail(x);
+    el.dataset.done = "1";
+  }
+  el.style.display = "block";
+}
+function useScene(sc){
+  closeAutoView();
+  $("scene").value = sc;
+  recognize();
+}
+
 /* ASR 命中高亮：把命中的关键词在原文里标红（否定语境词标灰删除线），便于核对是否真实出现在本通通话 */
 function highlightAsr(asr, terms, negTerms){
   // 去空白归一化并保留原位置映射
@@ -8118,13 +8333,23 @@ function escapeHtml(s){
 })();
 
 /* 版本检测：页面内置版本与服务器 version.json 不一致时，提示刷新页面 */
-const APP_VERSION = "0.28";
+const APP_VERSION = "0.30";
 function showUpdateBanner(){
   const el = $("updateBanner");
   if(el) el.classList.add("show");
 }
 /* ============ 版本更新说明 ============ */
 const CHANGELOG = [
+  { v:"v0.30", items:[
+    "布局调整：自动识别场景改为页面顶部入口「自动识别场景 →」，点击进入独立功能页；主页面保持原样（选择二级场景 → 提交 ASR → 输出命中关键词）",
+    "自动识别页提供「返回主页面」按钮；结果里「查看明细」在当前得分页内展开：显示得分构成（强锚点/内置强组合/词袋各项分值）、词袋命中词明细与 ASR 命中高亮，不跳转主页面",
+    "明细底部保留「用该场景在主页面完整识别 →」按钮，需要完整关键词结果时再切换"
+  ]},
+  { v:"v0.29", items:[
+    "新增「自动识别场景」：粘贴 ASR 后一键遍历全部 50 个场景，自动输出命中的场景 Top5 及得分、置信度与命中依据（强锚点/内置强组合/词袋词）",
+    "结果按证据打分排序：强锚点 > 内置强组合 > 词袋命中，跨场景共享词按出现场景数自动降权；点击「查看明细」可跳转到该场景的完整识别结果",
+    "未匹配到任何场景时提示疑似未命中，不硬给结论"
+  ]},
   { v:"v0.28", items:[
     "依据《关键词库训练》高频标注扩充词库：保险业新增 医社保、电子医疗保单、医疗补贴款 及 医疗+补贴款、确认+医疗补贴款、保单+退费 等组合",
     "贷款推销新增 榕树贷款、随借随还、备用资金、信用贷款 等锚点与 京东金融、度小满、资金需要、资金需求、资金周转 等名词，补充 申请+贷款、微信支付分+备用金、额度+利息、额度+审核 等高频组合",
