@@ -170,7 +170,7 @@ header .nav-btn:hover{background:#fff}
       <p>导入 ASR → 自动抽取场景专业名词 / 专业操作词 / 强组合关键词 → 判定是否命中二级场景</p>
     </div>
     <div class="header-actions">
-      <button class="nav-btn" onclick="openAutoView()">自动识别场景 →</button>
+      <button class="nav-btn" onclick="openAutoView()" title="自动识别通话所属场景：粘贴 ASR 后自动扫描 50 个二级场景，按命中证据评分并给出最可能的场景及依据">场景判断辅助</button>
       <button class="chg-btn" onclick="openChangelog()">版本更新说明</button>
     </div>
   </header>
@@ -8023,12 +8023,20 @@ function renderAuto(asr, hits, scanned, threshold){
       </div>`;
     }).join("");
   }
+  const top1 = hits[0];
+  let top1HlHtml = "";
+  if(top1){
+    const splitPlus = arr => (arr||[]).flatMap(c=>c.split("+").map(t=>t.trim())).filter(Boolean);
+    const hlTerms = uniq([...(top1.found||[]), ...(top1.anchorHits||[]), ...splitPlus(top1.curatedHits)]);
+    top1HlHtml = `<div class="section"><h3>ASR 命中高亮（第 1 名：${escapeHtml(top1.scene)}） <span class="tag">红=命中词 · 灰删除线=否定语境词</span></h3><div class="asrhl">${highlightAsr(asr, hlTerms, top1.negativeHits)}</div></div>`;
+  }
   $("autoResult").innerHTML = `
     <div class="banner ${hits.length?'hit':'miss'}">
       ${hits.length? "🔍 自动识别：命中 "+hits.length+" 个场景" : "🔍 自动识别：未命中"}
       <span class="score">扫描 ${scanned} 个场景 · 阈值 ${threshold}</span>
     </div>
     <p class="tip">按得分排序（强锚点 &gt; 内置强组合 &gt; 词袋，多场景共享词自动降权）；疑似/低置信结果建议人工复核。</p>
+    ${top1HlHtml}
     ${body}
   `;
   window.__lastResult = null;
@@ -8341,9 +8349,10 @@ function showUpdateBanner(){
 /* ============ 版本更新说明 ============ */
 const CHANGELOG = [
   { v:"v0.30", items:[
-    "布局调整：自动识别场景改为页面顶部入口「自动识别场景 →」，点击进入独立功能页；主页面保持原样（选择二级场景 → 提交 ASR → 输出命中关键词）",
+    "布局调整：自动识别场景改为页面顶部入口按钮「场景判断辅助」（鼠标悬停显示功能说明），点击进入独立功能页；主页面保持原样（选择二级场景 → 提交 ASR → 输出命中关键词）",
     "自动识别页提供「返回主页面」按钮；结果里「查看明细」在当前得分页内展开：显示得分构成（强锚点/内置强组合/词袋各项分值）、词袋命中词明细与 ASR 命中高亮，不跳转主页面",
-    "明细底部保留「用该场景在主页面完整识别 →」按钮，需要完整关键词结果时再切换"
+    "明细底部保留「用该场景在主页面完整识别 →」按钮，需要完整关键词结果时再切换",
+    "修复缩小窗口时头像表情与头部错位的问题"
   ]},
   { v:"v0.29", items:[
     "新增「自动识别场景」：粘贴 ASR 后一键遍历全部 50 个场景，自动输出命中的场景 Top5 及得分、置信度与命中依据（强锚点/内置强组合/词袋词）",
