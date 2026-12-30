@@ -173,7 +173,7 @@ header .nav-btn:hover{background:#fff}
       </svg>
     </div>
     <div class="header-title">
-      <h1>小蓝二号 <span class="ver">v0.39</span></h1>
+      <h1>小蓝二号 <span class="ver">v0.40</span></h1>
       <p>粘贴一条或多条 ASR → 自动匹配二级场景关键词（1 个词 / 2~4 个词组合）→ 按表格输出命中场景、命中关键词与正确率，支持批量导出 Excel</p>
     </div>
     <div class="header-actions">
@@ -2693,7 +2693,7 @@ function calcAutoRate(hits, manual){
   if(!total || !manual) return {ok:0, total, pct:"", text:"—"};
   const ok = hits.filter(x=>x.scene === manual).length;
   const pct = Math.round(ok/total*100);
-  return {ok, total, pct, text:`${pct}% (${ok}/${total}=${pct}%)`};
+  return {ok, total, pct, text:`${pct}%`};
 }
 function renderAuto(calls){
   const esc = escapeHtml;
@@ -3196,13 +3196,16 @@ function escapeHtml(s){
 })();
 
 /* 版本检测：页面内置版本与服务器 version.json 不一致时，提示刷新页面 */
-const APP_VERSION = "0.39";
+const APP_VERSION = "0.40";
 function showUpdateBanner(){
   const el = $("updateBanner");
   if(el) el.classList.add("show");
 }
 /* ============ 版本更新说明 ============ */
 const CHANGELOG = [
+  { v:"v0.40", items:[
+    "正确率显示简化为仅保留百分数（如 33%），不再显示计算过程"
+  ]},
   { v:"v0.39", items:[
     "场景词组合去重：同一组词的排列顺序只保留一个（如 贷款+办理 / 办理+贷款 / 办+贷款 合并保留 贷款+办理）",
     "同步合并单字缩写组合（办→办理、贷→贷款、钱→资金）以及违规/涉诈组合中的重复组合"
