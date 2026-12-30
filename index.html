@@ -178,8 +178,8 @@ header .nav-btn:hover{background:#fff}
       </svg>
     </div>
     <div class="header-title">
-      <h1>小蓝一号 <span class="ver">v0.35</span></h1>
-      <p>粘贴 ASR → 自动匹配二级场景关键词（1 个词 / 2~4 个词组合）→ 按表格输出命中场景、命中关键词与正确率，支持导出 Excel</p>
+      <h1>小蓝一号 <span class="ver">v0.37</span></h1>
+      <p>粘贴一条或多条 ASR → 自动匹配二级场景关键词（1 个词 / 2~4 个词组合）→ 按表格输出命中场景、命中关键词与正确率，支持批量导出 Excel</p>
     </div>
     <div class="header-actions">
       <button class="chg-btn" onclick="openChangelog()">版本更新说明</button>
@@ -250,12 +250,17 @@ header .nav-btn:hover{background:#fff}
   <div id="autoView">
     <div class="card">
       <h2><span class="dot"></span>场景判断辅助</h2>
-      <p class="hint">粘贴一段 ASR，系统自动匹配二级场景关键词（1 个词 / 2~4 个词组合），按「通话asr / 人工定位的二级场景 / 通过关键词命中场景 / 命中关键词 / 正确率」给出命中结果，支持导出 Excel。</p>
-      <label>本通 ASR 文本</label>
-      <textarea id="autoAsr" placeholder="把通话的语音转写内容粘贴到这里…"></textarea>
-      <label>人工定位的二级场景（选填，填写后自动计算正确率）</label>
-      <input id="autoManual" type="text" list="autoSceneList" placeholder="选填，例如：贷款推销" autocomplete="off" />
-      <datalist id="autoSceneList"></datalist>
+      <p class="hint">粘贴一条或多条 ASR，系统逐条自动匹配二级场景关键词（1 个词 / 2~4 个词组合），按「通话asr / 人工定位的二级场景 / 通过关键词命中场景 / 命中关键词 / 正确率」给出命中结果，支持批量导出 Excel。</p>
+      <label>多条 ASR 分隔方式</label>
+      <select id="autoSplitMode">
+        <option value="line">每行一条 ASR（推荐，直接从 Excel 多行粘贴）</option>
+        <option value="blank">空行分隔（一条 ASR 可跨多行）</option>
+        <option value="dash">单独一行 --- 分隔（一条 ASR 可跨多行）</option>
+      </select>
+      <label>ASR 文本</label>
+      <textarea id="autoAsr" style="min-height:180px" placeholder="第一条 ASR 文本…&#10;第二条 ASR 文本…"></textarea>
+      <label>人工定位的二级场景（选填，多条按顺序每行一个，与 ASR 一一对应）</label>
+      <textarea id="autoManual" style="min-height:70px" placeholder="选填，例如：&#10;贷款推销&#10;快递物流"></textarea>
       <div class="btns">
         <button class="primary" onclick="autoRecognize()">开始自动识别</button>
         <button class="ghost" onclick="clearAuto()">清空</button>
@@ -2686,23 +2691,44 @@ function evalScene(scene, asr, threshold){
   const comp = { anchor: Math.round(anchorScore*10)/10, curated: Math.round(curatedScore*10)/10, bag: Math.round(bagScore*10)/10 };
   return {scene, hit, score, foundCount, found, foundNouns: fn.found, foundActions: fa.found, foundQuals: fq.found, curatedHits, anchorHits, negativeHits, threshold, anchorDetail, curatedDetail, bagDetail, comp};
 }
+function splitAutoBlocks(text, mode){
+  const t = String(text||"").replace(/\r\n/g,"\n").trim();
+  if(!t) return [];
+  const m = mode || "line";
+  let parts;
+  if(m === "dash"){
+    parts = t.split(/\n\s*(?:-{3,}|={3,})\s*\n/);
+  }else if(m === "blank"){
+    parts = t.split(/\n\s*\n+/);
+  }else{
+    parts = t.split(/\n+/);
+  }
+  return parts.map(s=>s.trim()).filter(Boolean);
+}
 function autoRecognize(){
-  const asr = $("autoAsr").value.trim();
-  const manual = (($("autoManual") && $("autoManual").value) || "").trim();
-  if(!asr){
+  const mode = ($("autoSplitMode") && $("autoSplitMode").value) || "line";
+  const blocks = splitAutoBlocks($("autoAsr").value, mode);
+  const manualRaw = ($("autoManual") && $("autoManual").value) || "";
+  const manuals = manualRaw.replace(/\r\n/g,"\n").split(/\n+/).map(s=>s.trim());
+  if(!blocks.length){
     $("autoResult").innerHTML = '<p class="empty">请先粘贴 ASR 文本。</p>';
     return;
   }
-  const all = Object.keys(LEXICON).map(sc=>evalScene(sc, asr, 2));
-  const hits = all.filter(x=>x && x.hit).sort((a,b)=> b.score - a.score || b.anchorHits.length - a.anchorHits.length || b.foundCount - a.foundCount);
-  window.__autoHits = hits;
-  window.__autoAsr = asr;
-  renderAuto(asr, hits, manual);
+  const calls = blocks.map((asr, idx)=>{
+    const manual = manuals[idx] || "";
+    const all = Object.keys(LEXICON).map(sc=>evalScene(sc, asr, 2));
+    const hits = all.filter(x=>x && x.hit).sort((a,b)=> b.score - a.score || b.anchorHits.length - a.anchorHits.length || b.foundCount - a.foundCount);
+    return {asr, manual, hits, rate: calcAutoRate(hits, manual)};
+  });
+  window.__autoCalls = calls;
+  window.__autoAsr = blocks[0] || "";
+  renderAuto(calls);
 }
 function clearAuto(){
   $("autoAsr").value = "";
   if($("autoManual")) $("autoManual").value = "";
   $("autoResult").innerHTML = '<p class="empty">粘贴 ASR 后，点击「开始自动识别」。</p>';
+  window.__autoCalls = null;
   window.__autoExport = null;
   window.__lastText = "";
   window.__lastResult = null;
@@ -2717,51 +2743,52 @@ function calcAutoRate(hits, manual){
   const pct = Math.round(ok/total*100);
   return {ok, total, pct, text:`${pct}% (${ok}/${total}=${pct}%)`};
 }
-function renderAuto(asr, hits, manual){
-  const rate = calcAutoRate(hits, manual);
+function renderAuto(calls){
   const esc = escapeHtml;
-  let rows;
-  if(!hits.length){
-    rows = `<tr><td class="asrcell">${esc(asr)}</td><td class="center">${esc(manual||"—")}</td><td>未命中</td><td>无</td><td class="center">—</td></tr>`;
-  }else{
-    const kwLists = hits.map(x=>{
-      const k = autoHitKeywords(x);
-      return k.length ? k : ["无"];
-    });
-    const total = kwLists.reduce((n,l)=>n+l.length, 0);
-    const out = [];
-    let first = true;
-    hits.forEach((x,si)=>{
-      const kws = kwLists[si];
-      kws.forEach((kw,kj)=>{
+  const out = [];
+  calls.forEach(c=>{
+    const sceneBlocks = c.hits.length
+      ? c.hits.map(x=>{
+          const k = autoHitKeywords(x);
+          return {scene:x.scene, kws: k.length ? k : ["无"]};
+        })
+      : [{scene:"未命中", kws:["无"]}];
+    const total = sceneBlocks.reduce((n,b)=>n+b.kws.length, 0);
+    let firstRowOfCall = true;
+    sceneBlocks.forEach(b=>{
+      b.kws.forEach((kw,kj)=>{
         let cells = "";
-        if(first){
-          cells += `<td class="asrcell" rowspan="${total}">${esc(asr)}</td><td class="center" rowspan="${total}">${esc(manual||"—")}</td>`;
+        if(firstRowOfCall){
+          cells += `<td class="asrcell" rowspan="${total}">${esc(c.asr)}</td><td class="center" rowspan="${total}">${esc(c.manual||"—")}</td>`;
         }
-        if(kj===0){
-          cells += `<td rowspan="${kws.length}">${esc(x.scene)}</td>`;
-        }
+        if(kj===0) cells += `<td rowspan="${b.kws.length}">${esc(b.scene)}</td>`;
         cells += `<td class="kwcell">${esc(kw)}</td>`;
-        if(first){
-          cells += `<td class="center" rowspan="${total}">${esc(rate.text)}</td>`;
+        if(firstRowOfCall){
+          cells += `<td class="center" rowspan="${total}">${esc(c.rate.text)}</td>`;
         }
         out.push(`<tr>${cells}</tr>`);
-        first = false;
+        firstRowOfCall = false;
       });
     });
-    rows = out.join("");
-  }
-  $("autoResult").innerHTML = `<table class="res-table">
+  });
+  const tip = calls.length > 1 ? `<p class="tip">共识别 ${calls.length} 条 ASR</p>` : "";
+  $("autoResult").innerHTML = tip + `<table class="res-table">
     <thead><tr><th>通话asr</th><th>人工定位的二级场景</th><th>通过关键词命中场景</th><th>命中关键词</th><th>正确率</th></tr></thead>
-    <tbody>${rows}</tbody></table>`;
+    <tbody>${out.join("")}</tbody></table>`;
   window.__autoExport = {
-    asr, manual,
-    hits: hits.map(x=>({scene:x.scene, keywords: autoHitKeywords(x)})),
-    rate: {ok: rate.ok, total: rate.total, pct: rate.pct, text: rate.text}
+    calls: calls.map(c=>({
+      asr: c.asr, manual: c.manual,
+      hits: c.hits.map(x=>({scene:x.scene, keywords: autoHitKeywords(x)})),
+      rate: {ok: c.rate.ok, total: c.rate.total, pct: c.rate.pct, text: c.rate.text}
+    }))
   };
-  window.__lastText = hits.length
-    ? `通话asr：${asr}\n人工定位的二级场景：${manual||"—"}\n` + hits.map(x=>`通过关键词命中场景：${x.scene}\n命中关键词：${autoHitKeywords(x).join("\n")||"无"}`).join("\n") + `\n正确率：${rate.text}`
-    : "未命中";
+  window.__lastText = calls.map(c=>{
+    const head = `通话asr：${c.asr}\n人工定位的二级场景：${c.manual||"—"}`;
+    const body = c.hits.length
+      ? c.hits.map(x=>`通过关键词命中场景：${x.scene}\n命中关键词：${autoHitKeywords(x).join("\n")||"无"}`).join("\n")
+      : "未命中";
+    return head + "\n" + body + `\n正确率：${c.rate.text}`;
+  }).join("\n----------\n");
   window.__lastResult = null;
 }
 function utf8Bytes(str){
@@ -2833,43 +2860,44 @@ function zipFiles(files){
 }
 function exportAutoExcel(){
   const d = window.__autoExport;
-  if(!d){ alert("请先点击「开始自动识别」，再导出 Excel。"); return; }
+  if(!d || !d.calls || !d.calls.length){ alert("请先点击「开始自动识别」，再导出 Excel。"); return; }
   const escX = v => String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\r?\n/g,"&#10;");
-  const items = d.hits.length ? d.hits : [{scene:"未命中", keywords:[]}];
-  const kwLists = items.map(h=>{
-    const k = (h.keywords||[]).filter(Boolean);
-    return k.length ? k : ["无"];
-  });
-  const totalRows = kwLists.reduce((n,l)=>n+l.length, 0);
-  const asrNeeded = Math.ceil((d.asr||"").length/26)*18;
-  const baseH = Math.max(22, Math.min(360, Math.ceil(asrNeeded/totalRows)));
-
   const cell = (ref, style, text) => `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escX(text)}</t></is></c>`;
-  const rows = [];
   const header = [["A1","通话asr"],["B1","人工定位的二级场景"],["C1","通过关键词命中场景"],["D1","命中关键词"],["E1","正确率"]];
-  rows.push(`<row r="1" ht="30" customHeight="1">${header.map(h=>cell(h[0],1,h[1])).join("")}</row>`);
-
+  const rows = [`<row r="1" ht="30" customHeight="1">${header.map(h=>cell(h[0],1,h[1])).join("")}</row>`];
   const mergeRefs = [];
-  if(totalRows > 1){
-    mergeRefs.push(`A2:A${totalRows+1}`, `B2:B${totalRows+1}`, `E2:E${totalRows+1}`);
-  }
-  let r = 2, firstRow = true;
-  items.forEach((h,si)=>{
-    const kws = kwLists[si];
-    const start = r, end = r + kws.length - 1;
-    if(kws.length > 1) mergeRefs.push(`C${start}:C${end}`);
-    kws.forEach((kw,kj)=>{
-      let cells = "";
-      if(firstRow){
-        cells += cell("A"+r, 2, d.asr);
-        cells += cell("B"+r, 3, d.manual||"—");
-      }
-      if(kj===0) cells += cell("C"+r, 3, h.scene);
-      cells += cell("D"+r, 2, kw);
-      if(firstRow) cells += cell("E"+r, 3, d.hits.length ? d.rate.text : "—");
-      rows.push(`<row r="${r}" ht="${baseH}" customHeight="1">${cells}</row>`);
-      firstRow = false;
-      r++;
+  let r = 2;
+
+  d.calls.forEach(c=>{
+    const hits = c.hits || [];
+    const blocks = hits.length
+      ? hits.map(h=>{
+          const k = (h.keywords||[]).filter(Boolean);
+          return {scene:h.scene, kws: k.length ? k : ["无"]};
+        })
+      : [{scene:"未命中", kws:["无"]}];
+    const total = blocks.reduce((n,b)=>n+b.kws.length, 0);
+    const startCall = r;
+    const asrNeeded = Math.ceil((c.asr||"").length/26)*18;
+    const baseH = Math.max(22, Math.min(360, Math.ceil(asrNeeded/total)));
+    if(total > 1){
+      mergeRefs.push(`A${startCall}:A${startCall+total-1}`, `B${startCall}:B${startCall+total-1}`, `E${startCall}:E${startCall+total-1}`);
+    }
+    blocks.forEach(b=>{
+      const s = r, e = r + b.kws.length - 1;
+      if(b.kws.length > 1) mergeRefs.push(`C${s}:C${e}`);
+      b.kws.forEach((kw,kj)=>{
+        let cells = "";
+        if(r === startCall){
+          cells += cell("A"+r, 2, c.asr);
+          cells += cell("B"+r, 3, c.manual||"—");
+        }
+        if(kj === 0) cells += cell("C"+r, 3, b.scene);
+        cells += cell("D"+r, 2, kw);
+        if(r === startCall) cells += cell("E"+r, 3, c.rate ? c.rate.text : "—");
+        rows.push(`<row r="${r}" ht="${baseH}" customHeight="1">${cells}</row>`);
+        r++;
+      });
     });
   });
   const mergeXml = mergeRefs.length
@@ -3206,13 +3234,22 @@ function escapeHtml(s){
 })();
 
 /* 版本检测：页面内置版本与服务器 version.json 不一致时，提示刷新页面 */
-const APP_VERSION = "0.35";
+const APP_VERSION = "0.37";
 function showUpdateBanner(){
   const el = $("updateBanner");
   if(el) el.classList.add("show");
 }
 /* ============ 版本更新说明 ============ */
 const CHANGELOG = [
+  { v:"v0.37", items:[
+    "修复多条 ASR 被识别成一条的问题：默认按「每行一条 ASR」拆分，直接从 Excel 多行粘贴即可批量识别",
+    "新增「多条 ASR 分隔方式」选择：每行一条（推荐）/ 空行分隔 / 单独一行 --- 分隔，支持一条 ASR 跨多行的场景"
+  ]},
+  { v:"v0.36", items:[
+    "支持同时识别多条 ASR：多条 ASR 之间用空行（或单独一行 --- / ===）分隔，逐条匹配场景并输出结果",
+    "「人工定位的二级场景」支持多行输入，按顺序与多条 ASR 一一对应，分别计算各自正确率",
+    "结果表格与导出 Excel 按通次依次排列，每通 ASR 的 ASR/人工场景/正确率单元格按该通全部关键词行合并；Excel 一次导出全部通次"
+  ]},
   { v:"v0.35", items:[
     "命中关键词改为「一个关键词/一个组合占用一行」的独立表格行（页面与导出 Excel 一致），不再依赖单元格内换行符",
     "同一命中场景跨多行合并显示；通话asr、人工定位二级场景、正确率跨该通全部关键词行合并",
