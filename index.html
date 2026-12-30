@@ -117,6 +117,8 @@ header .nav-btn:hover{background:#fff}
 .res-table td.center{text-align:center}
 .res-table td.asrcell{white-space:pre-wrap}
 .res-table td.kwcell{white-space:pre-line}
+.res-table td.asrcell mark.hl{background:#fee2e2;color:#b91c1c;font-weight:700;border-radius:3px;padding:0 2px}
+.res-table td.kwcell .kwhl{background:#fef3c7;color:#b45309;font-weight:700;border-radius:4px;padding:1px 5px}
 .res-table th:nth-child(1){width:30%}
 .res-table th:nth-child(2){width:14%}
 .res-table th:nth-child(3){width:15%}
@@ -171,7 +173,7 @@ header .nav-btn:hover{background:#fff}
       </svg>
     </div>
     <div class="header-title">
-      <h1>小蓝二号 <span class="ver">v0.37</span></h1>
+      <h1>小蓝二号 <span class="ver">v0.39</span></h1>
       <p>粘贴一条或多条 ASR → 自动匹配二级场景关键词（1 个词 / 2~4 个词组合）→ 按表格输出命中场景、命中关键词与正确率，支持批量导出 Excel</p>
     </div>
     <div class="header-actions">
@@ -353,7 +355,6 @@ const LEXICON = {
       "贷款+利息",
       "利息+备用",
       "贷款+降息",
-      "办理+贷款",
       "办理+降息提额",
       "银行渠道+需求",
       "融三六零+通道",
@@ -385,13 +386,8 @@ const LEXICON = {
       "协助+放款",
       "办理+放款",
       "审核+放款",
-      "审核+额度",
       "额度+放款",
-      "额度+申请",
-      "放款+审核",
-      "利息+贷款",
       "信审中心+审核",
-      "贷款+额度",
       "贷款+申请",
       "申请+信用贷款",
       "消费金融+贷款",
@@ -438,11 +434,9 @@ const LEXICON = {
       "安逸花+额度",
       "安逸花+逾期",
       "安逸花+查询",
-      "审批+额度",
       "办理+额度",
       "拍拍贷+低利息",
       "拍拍贷+利率",
-      "申请+贷款",
       "分猫贷+额度",
       "资金+需求",
       "低利息+消费贷",
@@ -462,7 +456,6 @@ const LEXICON = {
       "京东金融+信用贷",
       "京东金融+额度",
       "理想花+额度",
-      "放款+额度",
       "资金+额度",
       "收入流水+资金",
       "贷款+到账",
@@ -488,13 +481,10 @@ const LEXICON = {
       "临时+周转",
       "任何抵押+周转",
       "任何抵押+资金",
-      "钱+周转",
       "周转+借款",
       "渠道+下款",
       "渠道+利息",
-      "渠道+贷款",
       "渠道+担保",
-      "下款+利息",
       "下款+担保",
       "下款+保险公司",
       "利息+担保",
@@ -502,11 +492,9 @@ const LEXICON = {
       "贷款+保险公司",
       "担保+保险公司",
       "保单+还款",
-      "保险公司+担保",
       "保险公司+出资",
       "信贷+产品",
       "贷款+找人",
-      "放款+不看征信",
       "资金问题+助贷中心",
       "备用金+查询",
       "备用金+征信",
@@ -515,7 +503,6 @@ const LEXICON = {
       "分期卡+征信",
       "银行+不看负债",
       "收入流水+下款",
-      "办+贷款",
       "提供+流水截图",
       "银行+额度",
       "银行+利息",
@@ -534,7 +521,6 @@ const LEXICON = {
       "信贷+征信",
       "度小满+额度",
       "推出+消费贷",
-      "贷款+放款",
       "贷款+取消",
       "放款+审批",
       "放款+取消",
@@ -542,7 +528,6 @@ const LEXICON = {
       "公积金+提现",
       "公积金+贷款",
       "公积金+利息",
-      "提取+公积金",
       "公积金+担保",
       "征信+贷款",
       "征信+修复",
@@ -554,7 +539,6 @@ const LEXICON = {
       "贷款+通过率",
       "征信+通过率",
       "征信+解决",
-      "贷款+征信",
       "小微金融+资金",
       "资金+征信",
       "小微金融+征信",
@@ -563,7 +547,6 @@ const LEXICON = {
       "信行+贷款",
       "资金+利息",
       "资金+垫资",
-      "资金+私人",
       "私人+贷款",
       "私人+垫资",
       "私人+利息",
@@ -595,7 +578,6 @@ const LEXICON = {
       "查询+续贷",
       "贷款+授信",
       "贷款+免息",
-      "贷款+资金",
       "授信+免息",
       "授信+资金",
       "托管+利息减免",
@@ -616,13 +598,11 @@ const LEXICON = {
       "渠道+征信",
       "面签+信用贷",
       "还款+续贷",
-      "贷款+下款",
       "贷款+资料费",
       "贷款+渠道费",
       "下款+放款",
       "下款+资料费",
       "下款+渠道费",
-      "利息+放款",
       "利息+资料费",
       "利息+渠道费",
       "放款+资料费",
@@ -636,18 +616,13 @@ const LEXICON = {
       "申请+利率",
       "小赢卡贷+借款额度",
       "小赢卡贷+特批通道",
-      "分期+利息",
       "分期+放款",
       "利息+费用",
-      "审核+贷款",
-      "利息+审核",
       "符合+下款",
       "核实+贷款",
       "办+续贷",
       "贷款+流程",
       "银行+担保",
-      "贷+利息",
-      "抵押+贷款",
       "经营贷+申请",
       "车贷+申请",
       "经营贷+利息",
@@ -678,8 +653,6 @@ const LEXICON = {
       "放心借+额度",
       "抖音+额度",
       "贷款+银行",
-      "额度+银行",
-      "申请+信贷",
       "银行+信审中心",
       "银行+授信",
       "银行+资金周转",
@@ -698,7 +671,6 @@ const LEXICON = {
       "中行+经营贷",
       "消费贷+放款",
       "农商行+资金周转",
-      "银行+贷款",
       "银行+备用资金",
       "银行+展期",
       "线上借条+利息",
@@ -831,7 +803,6 @@ const LEXICON = {
       "非常轻看+征信",
       "公积金+提取",
       "公积金+提现",
-      "提取+公积金",
       "征信+修复",
       "信用卡+修复",
       "大数据+修复",
@@ -1185,7 +1156,6 @@ const LEXICON = {
       "安逸花+联系人",
       "安逸花+违约",
       "逾期+催收",
-      "催收+逾期",
       "欠款+还款",
       "逾期+还款",
       "逾期+联系人",
@@ -1193,7 +1163,6 @@ const LEXICON = {
       "众安+逾期",
       "众安贷+违约",
       "众安贷+还款",
-      "借款+逾期",
       "联系人+核实",
       "违约+逾期",
       "违约+还款",
@@ -1229,12 +1198,10 @@ const LEXICON = {
       "逾期+逃避",
       "欠款+起诉",
       "欠款+冻结",
-      "欠款+处理",
       "处理+调解",
       "逾期+调解",
       "借款+还款",
       "还款+处理",
-      "催收+债务",
       "违约+债务",
       "违约+调解",
       "分期乐+账单",
@@ -1551,7 +1518,6 @@ const LEXICON = {
       "补录+税务",
       "补录+发票",
       "注销+经营异常",
-      "注销+税务",
       "注销+发票",
       "经营异常+税务",
       "经营异常+发票",
@@ -1559,8 +1525,6 @@ const LEXICON = {
       "执照+漏审漏报",
       "营业照+漏审漏报",
       "年报+补录",
-      "税务+补录",
-      "发票+补录",
       "营业照+国家公示",
       "执照+国家公示",
       "年报+注销",
@@ -1569,9 +1533,7 @@ const LEXICON = {
       "执照+注销",
       "市场监督管理局+经营异常",
       "市场监督管理局+年报",
-      "经营异常+注销",
       "年报+申报",
-      "发票+注销",
       "营业执照+开票",
       "补录+开票",
       "执照+异常",
@@ -1620,7 +1582,6 @@ const LEXICON = {
       "成本票+解决",
       "税务+问题",
       "缺+成本票",
-      "解决+成本票",
       "只收+服务费",
       "核定征收+不用交税",
       "处理+差票",
@@ -1827,7 +1788,6 @@ const LEXICON = {
     "riskAnchors": [],
     "riskStrong": [
       "一千六+服务费",
-      "服务费+一千六",
       "抖音+流量",
       "小红书+流量",
       "付费平台+流量",
@@ -1930,8 +1890,7 @@ const LEXICON = {
       "房子+出租",
       "房子+托管",
       "装修+出租",
-      "装修+托管",
-      "出租+装修"
+      "装修+托管"
     ],
     "negatives": [],
     "riskAnchors": [],
@@ -2747,15 +2706,24 @@ function renderAuto(calls){
         })
       : [{scene:"未命中", kws:["无"]}];
     const total = sceneBlocks.reduce((n,b)=>n+b.kws.length, 0);
+    let hlTerms = [];
+    c.hits.forEach(x=>{
+      hlTerms.push(...(x.anchorHits||[]));
+      (x.curatedHits||[]).forEach(cb=>{
+        String(cb).split("+").forEach(t=>{ t = t.trim(); if(t) hlTerms.push(t); });
+      });
+    });
+    hlTerms = uniq(hlTerms);
+    const asrHtml = c.hits.length ? highlightAsr(c.asr, hlTerms, []) : esc(c.asr);
     let firstRowOfCall = true;
     sceneBlocks.forEach(b=>{
       b.kws.forEach((kw,kj)=>{
         let cells = "";
         if(firstRowOfCall){
-          cells += `<td class="asrcell" rowspan="${total}">${esc(c.asr)}</td><td class="center" rowspan="${total}">${esc(c.manual||"—")}</td>`;
+          cells += `<td class="asrcell" rowspan="${total}">${asrHtml}</td><td class="center" rowspan="${total}">${esc(c.manual||"—")}</td>`;
         }
         if(kj===0) cells += `<td rowspan="${b.kws.length}">${esc(b.scene)}</td>`;
-        cells += `<td class="kwcell">${esc(kw)}</td>`;
+        cells += `<td class="kwcell">${kw==="无" ? "无" : `<span class="kwhl">${esc(kw)}</span>`}</td>`;
         if(firstRowOfCall){
           cells += `<td class="center" rowspan="${total}">${esc(c.rate.text)}</td>`;
         }
@@ -2886,7 +2854,7 @@ function exportAutoExcel(){
           cells += cell("B"+r, 3, c.manual||"—");
         }
         if(kj === 0) cells += cell("C"+r, 3, b.scene);
-        cells += cell("D"+r, 2, kw);
+        cells += cell("D"+r, kw==="无" ? 2 : 4, kw);
         if(r === startCall) cells += cell("E"+r, 3, c.rate ? c.rate.text : "—");
         rows.push(`<row r="${r}" ht="${baseH}" customHeight="1">${cells}</row>`);
         r++;
@@ -2905,15 +2873,16 @@ function exportAutoExcel(){
 
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="2"><font><sz val="10"/><name val="微软雅黑"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="微软雅黑"/></font></fonts>
-<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E79"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fonts count="3"><font><sz val="10"/><name val="微软雅黑"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="微软雅黑"/></font><font><b/><sz val="10"/><color rgb="FFB45309"/><name val="微软雅黑"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E79"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB4C6E7"/></left><right style="thin"><color rgb="FFB4C6E7"/></right><top style="thin"><color rgb="FFB4C6E7"/></top><bottom style="thin"><color rgb="FFB4C6E7"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="4">
+<cellXfs count="5">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -3227,13 +3196,21 @@ function escapeHtml(s){
 })();
 
 /* 版本检测：页面内置版本与服务器 version.json 不一致时，提示刷新页面 */
-const APP_VERSION = "0.37";
+const APP_VERSION = "0.39";
 function showUpdateBanner(){
   const el = $("updateBanner");
   if(el) el.classList.add("show");
 }
 /* ============ 版本更新说明 ============ */
 const CHANGELOG = [
+  { v:"v0.39", items:[
+    "场景词组合去重：同一组词的排列顺序只保留一个（如 贷款+办理 / 办理+贷款 / 办+贷款 合并保留 贷款+办理）",
+    "同步合并单字缩写组合（办→办理、贷→贷款、钱→资金）以及违规/涉诈组合中的重复组合"
+  ]},
+  { v:"v0.38", items:[
+    "命中关键词高亮显示：页面表格中命中关键词/组合用黄色高亮标签展示，ASR 原文中的命中词同步标红",
+    "导出 Excel 中命中关键词单元格加浅黄色底与加粗强调，便于直接查看与交付"
+  ]},
   { v:"v0.37", items:[
     "修复多条 ASR 被识别成一条的问题：默认按「每行一条 ASR」拆分，直接从 Excel 多行粘贴即可批量识别",
     "新增「多条 ASR 分隔方式」选择：每行一条（推荐）/ 空行分隔 / 单独一行 --- 分隔，支持一条 ASR 跨多行的场景"
