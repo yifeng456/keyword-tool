@@ -173,7 +173,7 @@ header .nav-btn:hover{background:#fff}
       </svg>
     </div>
     <div class="header-title">
-      <h1>小蓝二号 <span class="ver">v0.40</span></h1>
+      <h1>小蓝二号 <span class="ver">v0.41</span></h1>
       <p>粘贴一条或多条 ASR → 自动匹配二级场景关键词（1 个词 / 2~4 个词组合）→ 按表格输出命中场景、命中关键词与正确率，支持批量导出 Excel</p>
     </div>
     <div class="header-actions">
@@ -245,17 +245,11 @@ header .nav-btn:hover{background:#fff}
   <div id="autoView">
     <div class="card">
       <h2><span class="dot"></span>场景判断辅助</h2>
-      <p class="hint">粘贴一条或多条 ASR，系统逐条自动匹配二级场景关键词（1 个词 / 2~4 个词组合），按「通话asr / 人工定位的二级场景 / 通过关键词命中场景 / 命中关键词 / 正确率」给出命中结果，支持批量导出 Excel。</p>
-      <label>多条 ASR 分隔方式</label>
-      <select id="autoSplitMode">
-        <option value="line">每行一条 ASR（推荐，直接从 Excel 多行粘贴）</option>
-        <option value="blank">空行分隔（一条 ASR 可跨多行）</option>
-        <option value="dash">单独一行 --- 分隔（一条 ASR 可跨多行）</option>
-      </select>
-      <label>ASR 文本</label>
-      <textarea id="autoAsr" style="min-height:180px" placeholder="第一条 ASR 文本…&#10;第二条 ASR 文本…"></textarea>
-      <label>人工定位的二级场景（选填，多条按顺序每行一个，与 ASR 一一对应）</label>
-      <textarea id="autoManual" style="min-height:70px" placeholder="选填，例如：&#10;贷款推销&#10;快递物流"></textarea>
+      <p class="hint">上传 Excel 文件，系统逐条自动匹配二级场景关键词（1 个词 / 2~4 个词组合），按「通话asr / 人工定位的二级场景 / 通过关键词命中场景 / 命中关键词 / 正确率」给出命中结果，支持批量导出 Excel。</p>
+      <label>上传 Excel 文件（.xlsx，或 .csv）</label>
+      <input id="autoFile" type="file" accept=".xlsx,.csv" onchange="handleAutoFile(event)" />
+      <p class="hint">表格第一行需包含「通话asr」列；「人工定位的二级场景」列可选（合并单元格会自动补全）。文件按单元格读取，不会因 ASR 内部换行而错判条数。优先读取含「通话asr」列的工作表。</p>
+      <div id="autoFileInfo" class="hint"></div>
       <div class="btns">
         <button class="primary" onclick="autoRecognize()">开始自动识别</button>
         <button class="ghost" onclick="clearAuto()">清空</button>
@@ -265,7 +259,7 @@ header .nav-btn:hover{background:#fff}
 
     <div class="card" style="margin-top:18px">
       <h2><span class="dot"></span>命中结果</h2>
-      <div id="autoResult"><p class="empty">粘贴 ASR 后，点击「开始自动识别」。</p></div>
+      <div id="autoResult"><p class="empty">上传包含「通话asr」列的 Excel 文件后，自动识别结果会显示在这里。</p></div>
     </div>
   </div>
 </div>
@@ -2643,43 +2637,273 @@ function evalScene(scene, asr, threshold){
   const comp = { anchor: Math.round(anchorScore*10)/10, curated: Math.round(curatedScore*10)/10, bag: Math.round(bagScore*10)/10 };
   return {scene, hit, score, foundCount, found, foundNouns: fn.found, foundActions: fa.found, foundQuals: fq.found, curatedHits, anchorHits, negativeHits, threshold, anchorDetail, curatedDetail, bagDetail, comp};
 }
-function splitAutoBlocks(text, mode){
-  const t = String(text||"").replace(/\r\n/g,"\n").trim();
-  if(!t) return [];
-  const m = mode || "line";
-  let parts;
-  if(m === "dash"){
-    parts = t.split(/\n\s*(?:-{3,}|={3,})\s*\n/);
-  }else if(m === "blank"){
-    parts = t.split(/\n\s*\n+/);
-  }else{
-    parts = t.split(/\n+/);
+function colLettersToIndex(letters){
+  let n = 0;
+  for(const ch of String(letters||"").toUpperCase()){
+    const c = ch.charCodeAt(0);
+    if(c < 65 || c > 90) continue;
+    n = n*26 + (c - 64);
   }
-  return parts.map(s=>s.trim()).filter(Boolean);
+  return n - 1;
+}
+function xmlByTag(node, name){
+  try{ return node.getElementsByTagNameNS("*", name); }
+  catch(e){ return node.getElementsByTagName(name); }
+}
+function parseCsvText(text){
+  const t = String(text||"").replace(/^\ufeff/, "");
+  const rows = [];
+  let row = [], field = "", inQ = false;
+  for(let i=0;i<t.length;i++){
+    const ch = t[i];
+    if(inQ){
+      if(ch === '"'){
+        if(t[i+1] === '"'){ field += '"'; i++; }
+        else inQ = false;
+      }else field += ch;
+    }else if(ch === '"'){ inQ = true; }
+    else if(ch === ','){ row.push(field); field = ""; }
+    else if(ch === '\n' || ch === '\r'){
+      if(ch === '\r' && t[i+1] === '\n') i++;
+      row.push(field); field = "";
+      rows.push(row); row = [];
+    }else field += ch;
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+function readZipEntries(bytes){
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for(let i=bytes.length-22; i>=Math.max(0, bytes.length-22-65535); i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("不是有效的 xlsx 文件");
+  const total = dv.getUint16(eocd+10, true);
+  const cdOff = dv.getUint32(eocd+16, true);
+  const entries = {};
+  let p = cdOff;
+  for(let k=0;k<total;k++){
+    if(dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p+10, true);
+    const compSize = dv.getUint32(p+20, true);
+    const nameLen = dv.getUint16(p+28, true);
+    const extraLen = dv.getUint16(p+30, true);
+    const commentLen = dv.getUint16(p+32, true);
+    const lhOff = dv.getUint32(p+42, true);
+    const name = new TextDecoder("utf-8").decode(bytes.subarray(p+46, p+46+nameLen));
+    entries[name] = {method, compSize, lhOff};
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return {dv, bytes, entries};
+}
+async function inflateRaw(bytes){
+  if(typeof DecompressionStream === "undefined"){
+    throw new Error("当前浏览器不支持读取 xlsx，请升级 Chrome / Edge，或另存为 CSV 上传");
+  }
+  const ds = new DecompressionStream("deflate-raw");
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function readZipEntry(zip, name){
+  const e = zip.entries[name];
+  if(!e) return null;
+  const dv = zip.dv;
+  const lh = e.lhOff;
+  if(dv.getUint32(lh, true) !== 0x04034b50) throw new Error("xlsx 文件结构异常");
+  const nameLen = dv.getUint16(lh+26, true);
+  const extraLen = dv.getUint16(lh+28, true);
+  const start = lh + 30 + nameLen + extraLen;
+  const data = zip.bytes.subarray(start, start + e.compSize);
+  if(e.method === 0) return data;
+  if(e.method === 8) return await inflateRaw(data);
+  throw new Error("不支持的 xlsx 压缩方式");
+}
+function parseSheetGrid(doc, shared){
+  const rowEls = xmlByTag(doc, "row");
+  const grid = [];
+  for(let ri=0; ri<rowEls.length; ri++){
+    const rowEl = rowEls[ri];
+    const rnum = parseInt(rowEl.getAttribute("r") || String(ri+1), 10) - 1;
+    const cells = {};
+    let maxCol = -1, seq = 0;
+    const cellEls = xmlByTag(rowEl, "c");
+    for(let ci=0; ci<cellEls.length; ci++){
+      const c = cellEls[ci];
+      const ref = c.getAttribute("r");
+      let col = seq;
+      if(ref){
+        const m = ref.match(/^([A-Z]+)/i);
+        if(m) col = colLettersToIndex(m[1]);
+      }
+      seq = col + 1;
+      const t = c.getAttribute("t");
+      let val = "";
+      if(t === "s"){
+        const v = xmlByTag(c, "v")[0];
+        const idx = parseInt(v ? v.textContent : "", 10);
+        val = shared[idx] || "";
+      }else if(t === "inlineStr"){
+        const isEl = xmlByTag(c, "is")[0];
+        const ts = isEl ? xmlByTag(isEl, "t") : xmlByTag(c, "t");
+        let str = "";
+        for(let k=0;k<ts.length;k++) str += ts[k].textContent || "";
+        val = str;
+      }else{
+        const v = xmlByTag(c, "v")[0];
+        val = v ? v.textContent : "";
+      }
+      cells[col] = val;
+      if(col > maxCol) maxCol = col;
+    }
+    const arr = [];
+    for(let c=0;c<=maxCol;c++) arr.push(cells[c] !== undefined ? cells[c] : "");
+    grid[rnum] = arr;
+  }
+  return grid;
+}
+function extractMerges(doc){
+  const els = xmlByTag(doc, "mergeCell");
+  const out = [];
+  for(let i=0;i<els.length;i++){
+    const ref = els[i].getAttribute("ref");
+    if(ref) out.push(ref);
+  }
+  return out;
+}
+function extractCallsFromGrid(grid, merges){
+  let headerIdx = -1, asrCol = 0, manualCol = 1, hasHeader = false;
+  for(let r=0; r<Math.min(grid.length, 10); r++){
+    const row = grid[r] || [];
+    let a = -1, m = -1;
+    row.forEach((cell, ci)=>{
+      const h = String(cell||"").replace(/\s+/g, "").toLowerCase();
+      if(!h) return;
+      if(a < 0 && (h.includes("asr") || (h.includes("通话") && !h.includes("人工")))) a = ci;
+      if(m < 0 && (h.includes("人工") || h.includes("定位") || (h.includes("二级场景") && !h.includes("通过")))) m = ci;
+    });
+    if(a >= 0){ headerIdx = r; asrCol = a; manualCol = m; hasHeader = true; break; }
+  }
+  if(headerIdx < 0){ headerIdx = -1; asrCol = 0; manualCol = 1; }
+  if(!hasHeader){
+    const first = (grid[0] || []).map(x=>String(x||"").replace(/\s+/g,"")).join("|");
+    if(first.includes("一级场景") || first.includes("二级场景")) return {calls:[], hasHeader:false};
+  }
+  if(merges && merges.length && manualCol >= 0){
+    merges.forEach(ref=>{
+      const mm = String(ref).match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/i);
+      if(!mm) return;
+      const c1 = colLettersToIndex(mm[1]), c2 = colLettersToIndex(mm[3]);
+      const r1 = parseInt(mm[2], 10), r2 = parseInt(mm[4], 10);
+      if(c1 !== c2 || c1 !== manualCol) return;
+      const val = (grid[r1-1] || [])[c1] || "";
+      if(!val) return;
+      for(let r=r1+1; r<=r2; r++){
+        if(!grid[r-1]) grid[r-1] = [];
+        if(!grid[r-1][c1]) grid[r-1][c1] = val;
+      }
+    });
+  }
+  const calls = [];
+  for(let r=headerIdx+1; r<grid.length; r++){
+    const row = grid[r] || [];
+    const asr = String(row[asrCol] || "").trim();
+    if(!asr) continue;
+    const manual = manualCol >= 0 ? String(row[manualCol] || "").trim() : "";
+    calls.push({asr, manual});
+  }
+  return {calls, hasHeader};
+}
+async function parseXlsxCalls(bytes){
+  const zip = readZipEntries(bytes);
+  const dec = new TextDecoder("utf-8");
+  let shared = [];
+  const ssData = await readZipEntry(zip, "xl/sharedStrings.xml");
+  if(ssData){
+    const doc = new DOMParser().parseFromString(dec.decode(ssData), "application/xml");
+    const sis = xmlByTag(doc, "si");
+    for(let i=0;i<sis.length;i++){
+      const ts = xmlByTag(sis[i], "t");
+      let str = "";
+      for(let k=0;k<ts.length;k++) str += ts[k].textContent || "";
+      shared.push(str);
+    }
+  }
+  const sheetNames = Object.keys(zip.entries)
+    .filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/i.test(n))
+    .sort((a,b)=>parseInt((a.match(/(\d+)\.xml$/)||[])[1]||"0",10) - parseInt((b.match(/(\d+)\.xml$/)||[])[1]||"0",10));
+  if(!sheetNames.length) throw new Error("未找到 Excel 工作表");
+  let fallback = null;
+  for(const sn of sheetNames){
+    const data = await readZipEntry(zip, sn);
+    if(!data) continue;
+    const doc = new DOMParser().parseFromString(dec.decode(data), "application/xml");
+    if(xmlByTag(doc, "parsererror").length) continue;
+    const grid = parseSheetGrid(doc, shared);
+    const merges = extractMerges(doc);
+    const res = extractCallsFromGrid(grid, merges);
+    if(res.hasHeader && res.calls.length) return res.calls;
+    if(!fallback && res.calls.length) fallback = res.calls;
+  }
+  if(fallback) return fallback;
+  throw new Error("未读取到 ASR 数据，请确认 Excel 包含「通话asr」列");
+}
+async function handleAutoFile(ev){
+  const file = ev && ev.target && ev.target.files && ev.target.files[0];
+  if(!file) return;
+  const info = $("autoFileInfo");
+  if(info) info.textContent = "正在读取 " + file.name + " …";
+  try{
+    let calls;
+    const name = String(file.name||"").toLowerCase();
+    const buf = await file.arrayBuffer();
+    if(name.endsWith(".csv")){
+      let text = new TextDecoder("utf-8").decode(buf);
+      if(text.includes("\ufffd")){
+        try{ text = new TextDecoder("gbk").decode(buf); }catch(e){}
+      }
+      const res = extractCallsFromGrid(parseCsvText(text), []);
+      calls = res.calls;
+    }else{
+      calls = await parseXlsxCalls(new Uint8Array(buf));
+    }
+    calls = (calls||[]).filter(x=>x.asr);
+    if(!calls.length) throw new Error("未读取到 ASR 数据，请确认文件包含「通话asr」列");
+    window.__autoInput = calls;
+    if(info) info.textContent = "已上传：" + file.name + "，共读取 " + calls.length + " 条 ASR";
+    autoRecognize();
+  }catch(err){
+    window.__autoInput = null;
+    window.__autoCalls = null;
+    window.__autoExport = null;
+    if(info) info.textContent = "读取失败：" + (err && err.message ? err.message : String(err));
+    $("autoResult").innerHTML = '<p class="empty">文件读取失败，请检查文件格式（推荐 .xlsx，第一行需有「通话asr」列）。</p>';
+  }
 }
 function autoRecognize(){
-  const mode = ($("autoSplitMode") && $("autoSplitMode").value) || "line";
-  const blocks = splitAutoBlocks($("autoAsr").value, mode);
-  const manualRaw = ($("autoManual") && $("autoManual").value) || "";
-  const manuals = manualRaw.replace(/\r\n/g,"\n").split(/\n+/).map(s=>s.trim());
-  if(!blocks.length){
-    $("autoResult").innerHTML = '<p class="empty">请先粘贴 ASR 文本。</p>';
+  const inputs = window.__autoInput || [];
+  if(!inputs.length){
+    $("autoResult").innerHTML = '<p class="empty">请先上传 Excel 文件（需包含「通话asr」列）。</p>';
     return;
   }
-  const calls = blocks.map((asr, idx)=>{
-    const manual = manuals[idx] || "";
+  const calls = inputs.map(item=>{
+    const asr = String(item.asr||"").trim();
+    const manual = String(item.manual||"").trim();
     const all = Object.keys(LEXICON).map(sc=>evalScene(sc, asr, 2));
     const hits = all.filter(x=>x && x.hit).sort((a,b)=> b.score - a.score || b.anchorHits.length - a.anchorHits.length || b.foundCount - a.foundCount);
     return {asr, manual, hits, rate: calcAutoRate(hits, manual)};
-  });
+  }).filter(c=>c.asr);
   window.__autoCalls = calls;
-  window.__autoAsr = blocks[0] || "";
+  window.__autoAsr = calls[0] ? calls[0].asr : "";
   renderAuto(calls);
 }
 function clearAuto(){
-  $("autoAsr").value = "";
-  if($("autoManual")) $("autoManual").value = "";
-  $("autoResult").innerHTML = '<p class="empty">粘贴 ASR 后，点击「开始自动识别」。</p>';
+  window.__autoInput = null;
+  const f = $("autoFile");
+  if(f) f.value = "";
+  const info = $("autoFileInfo");
+  if(info) info.textContent = "";
+  $("autoResult").innerHTML = '<p class="empty">上传包含「通话asr」列的 Excel 文件后，自动识别结果会显示在这里。</p>';
   window.__autoCalls = null;
   window.__autoExport = null;
   window.__lastText = "";
@@ -3196,13 +3420,17 @@ function escapeHtml(s){
 })();
 
 /* 版本检测：页面内置版本与服务器 version.json 不一致时，提示刷新页面 */
-const APP_VERSION = "0.40";
+const APP_VERSION = "0.41";
 function showUpdateBanner(){
   const el = $("updateBanner");
   if(el) el.classList.add("show");
 }
 /* ============ 版本更新说明 ============ */
 const CHANGELOG = [
+  { v:"v0.41", items:[
+    "输入方式改为上传 Excel（.xlsx / .csv）：按单元格读取「通话asr」列与「人工定位的二级场景」列，不再依赖手工拆分换行，避免 ASR 内部换行导致错判条数",
+    "支持自动识别含「通话asr」列的工作表，支持人工场景列合并单元格自动补全；上传后自动开始识别，可一键导出结果 Excel"
+  ]},
   { v:"v0.40", items:[
     "正确率显示简化为仅保留百分数（如 33%），不再显示计算过程"
   ]},
